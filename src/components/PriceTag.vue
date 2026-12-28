@@ -17,7 +17,7 @@ const sizeClass = computed(() => (props.size === 'lg' ? 'text-[20px]' : 'text-[1
 </script>
 
 <template>
-  <span class="text-red-600 font-semibold tabular-nums" :class="sizeClass">
+  <span class="text-[#E8662A] font-bold tabular-nums" :class="sizeClass">
     <span class="text-[0.72em] mr-0.5">¥</span>
     <span>{{ parts.int }}</span>
     <span class="text-[0.72em]">.{{ parts.dec }}</span>

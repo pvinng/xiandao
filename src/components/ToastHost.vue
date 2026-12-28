@@ -16,7 +16,7 @@ const toneClass = {
       v-for="item in toasts"
       :key="item.id"
       type="button"
-      class="pointer-events-auto max-w-[320px] px-3.5 py-2 rounded-lg text-[13px] leading-5 shadow-sm"
+      class="pointer-events-auto max-w-[320px] px-3.5 py-2 rounded-lg text-[13px] leading-5"
       :class="toneClass[item.type] || toneClass.info"
       @click="dismiss(item.id)"
     >

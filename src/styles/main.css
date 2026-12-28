@@ -1,12 +1,18 @@
 @import "tailwindcss";
 
+/* 最小视觉改动：暖米白底色、主绿 #1F8A5B、卡片圆角加大 */
+@theme {
+  --color-green-600: #1F8A5B;
+  --radius-xl: 16px;
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
   }
   body {
     margin: 0;
-    background-color: #f5f6f8;
+    background-color: #F6F3EC;
     color: #1f2329;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   }
