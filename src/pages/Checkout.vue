@@ -129,7 +129,7 @@ onMounted(() => {
   </div>
 
   <div v-else class="p-3 space-y-2.5">
-    <div v-if="batch" class="rounded-xl bg-white p-3.5 text-[12px] text-gray-600 space-y-1">
+    <div v-if="batch" class="rounded-[20px] bg-white p-3.5 text-[12px] text-gray-600 space-y-1">
       <p class="flex items-center gap-1.5">
         <Clock :size="13" class="text-gray-400 shrink-0" />
         <span>截单 {{ formatDateTime(batch.cutoffAt) }}</span>
@@ -140,7 +140,7 @@ onMounted(() => {
       </p>
     </div>
 
-    <div class="rounded-xl bg-white p-3.5 space-y-3">
+    <div class="rounded-[20px] bg-white p-3.5 space-y-3">
       <div>
         <label class="block text-[12px] text-gray-500" for="buyerName">姓名</label>
         <input
@@ -207,7 +207,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="rounded-xl bg-white p-3.5">
+    <div class="rounded-[20px] bg-white p-3.5">
       <p class="text-[13px] font-medium text-gray-900">商品明细</p>
       <div class="mt-2 space-y-2">
         <div

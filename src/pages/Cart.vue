@@ -126,7 +126,7 @@ onMounted(load)
       本期已截单，购物车里的商品暂时无法结算，可以先留着等下一期。
     </div>
 
-    <div v-for="row in rows" :key="row.productId" class="bg-white rounded-xl p-3 flex gap-3">
+    <div v-for="row in rows" :key="row.productId" class="bg-white rounded-[20px] p-3 flex gap-3">
       <img
         :src="resolveImage(row.image)"
         :alt="row.name"
@@ -163,7 +163,7 @@ onMounted(load)
       </div>
     </div>
 
-    <div class="bg-white rounded-xl p-3.5">
+    <div class="bg-white rounded-[20px] p-3.5">
       <div class="flex items-center justify-between">
         <span class="text-[13px] text-gray-500">共 {{ count }} 件，合计</span>
         <PriceTag :value="totalAmount" size="lg" />

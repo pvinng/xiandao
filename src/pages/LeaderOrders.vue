@@ -186,19 +186,19 @@ onMounted(() => load())
   <div v-else class="p-3 space-y-2.5">
     <!-- 概览 -->
     <div class="grid grid-cols-3 gap-2">
-      <div class="rounded-xl bg-white p-2.5 text-center">
+      <div class="rounded-[20px] bg-white p-2.5 text-center">
         <p class="text-[11px] text-gray-400">有效订单</p>
         <p class="mt-0.5 text-[16px] font-semibold tabular-nums text-gray-900">
           {{ total.orderCount }}
         </p>
       </div>
-      <div class="rounded-xl bg-white p-2.5 text-center">
+      <div class="rounded-[20px] bg-white p-2.5 text-center">
         <p class="text-[11px] text-gray-400">商品总份数</p>
         <p class="mt-0.5 text-[16px] font-semibold tabular-nums text-gray-900">{{ total.qty }}</p>
       </div>
-      <div class="rounded-xl bg-white p-2.5 text-center">
+      <div class="rounded-[20px] bg-white p-2.5 text-center">
         <p class="text-[11px] text-gray-400">合计金额</p>
-        <p class="mt-0.5 text-[16px] font-semibold tabular-nums text-red-600">
+        <p class="mt-0.5 text-[16px] font-semibold tabular-nums text-[#E8662A]">
           ¥{{ yuan(total.amount) }}
         </p>
       </div>
@@ -209,7 +209,7 @@ onMounted(() => load())
     </p>
 
     <!-- 一键复制对账文本 -->
-    <div class="rounded-xl bg-white p-3">
+    <div class="rounded-[20px] bg-white p-3">
       <button
         type="button"
         class="w-full py-2.5 rounded-[14px] bg-green-600 text-white text-[14px] font-medium inline-flex items-center justify-center gap-1.5"
@@ -243,7 +243,7 @@ onMounted(() => load())
     </div>
 
     <!-- 面板切换 -->
-    <div class="grid grid-cols-3 gap-1 rounded-xl bg-white p-1">
+    <div class="grid grid-cols-3 gap-1 rounded-[20px] bg-white p-1">
       <button
         v-for="item in TABS"
         :key="item.key"
@@ -275,16 +275,16 @@ onMounted(() => load())
         </button>
       </div>
 
-      <div v-if="!orders.length" class="rounded-xl bg-white">
+      <div v-if="!orders.length" class="rounded-[20px] bg-white">
         <EmptyState text="还没有订单" hint="同学下单后这里会实时出现" />
       </div>
 
-      <div v-else-if="!filtered.length" class="rounded-xl bg-white">
+      <div v-else-if="!filtered.length" class="rounded-[20px] bg-white">
         <EmptyState text="该状态下没有订单" hint="换个筛选条件看看" />
       </div>
 
       <div v-else class="space-y-2.5">
-        <div v-for="order in filtered" :key="order.orderNo" class="rounded-xl bg-white p-3.5">
+        <div v-for="order in filtered" :key="order.orderNo" class="rounded-[20px] bg-white p-3.5">
           <div class="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -310,7 +310,7 @@ onMounted(() => load())
             >
               <span class="min-w-0 truncate">{{ it.name }} · {{ it.unit }}</span>
               <span class="shrink-0">× {{ it.qty }}</span>
-              <span class="shrink-0 w-16 text-right tabular-nums">¥{{ yuan(it.subtotal) }}</span>
+              <span class="shrink-0 w-16 text-right tabular-nums text-[#E8662A]">¥{{ yuan(it.subtotal) }}</span>
             </div>
           </div>
 
@@ -344,10 +344,10 @@ onMounted(() => load())
 
     <!-- 按商品汇总 -->
     <template v-else-if="tab === 'products'">
-      <div v-if="!byProduct.length" class="rounded-xl bg-white">
+      <div v-if="!byProduct.length" class="rounded-[20px] bg-white">
         <EmptyState text="暂无订单" hint="下单后这里会按商品汇总" />
       </div>
-      <div v-else class="rounded-xl bg-white p-3.5">
+      <div v-else class="rounded-[20px] bg-white p-3.5">
         <div
           class="grid grid-cols-[1fr_56px_56px_84px] gap-2 pb-2 border-b border-gray-100 text-[12px] text-gray-400"
         >
@@ -371,7 +371,7 @@ onMounted(() => load())
           >
             {{ row.cancelledQty }} 份
           </span>
-          <span class="text-right tabular-nums text-gray-900">¥{{ yuan(row.amount) }}</span>
+          <span class="text-right tabular-nums text-[#E8662A]">¥{{ yuan(row.amount) }}</span>
         </div>
         <div
           class="grid grid-cols-[1fr_56px_56px_84px] gap-2 pt-2.5 text-[13px] font-medium text-gray-900"
@@ -379,7 +379,7 @@ onMounted(() => load())
           <span>合计</span>
           <span class="text-right tabular-nums">{{ total.qty }} 份</span>
           <span class="text-right tabular-nums text-gray-500">{{ total.cancelledQty }} 份</span>
-          <span class="text-right tabular-nums">¥{{ yuan(total.amount) }}</span>
+          <span class="text-right tabular-nums text-[#E8662A]">¥{{ yuan(total.amount) }}</span>
         </div>
         <p v-if="total.cancelledQty > 0" class="mt-2 pt-2 border-t border-gray-100 text-[12px] text-gray-500">
           已取消合计 {{ total.cancelledQty }} 份，¥{{ yuan(total.cancelledAmount) }}，不计入应收。
@@ -389,11 +389,11 @@ onMounted(() => load())
 
     <!-- 按人汇总 -->
     <template v-else>
-      <div v-if="!byBuyer.length" class="rounded-xl bg-white">
+      <div v-if="!byBuyer.length" class="rounded-[20px] bg-white">
         <EmptyState text="暂无订单" hint="下单后这里会按同学汇总" />
       </div>
       <div v-else class="space-y-2.5">
-        <div v-for="buyer in byBuyer" :key="buyer.key" class="rounded-xl bg-white p-3.5">
+        <div v-for="buyer in byBuyer" :key="buyer.key" class="rounded-[20px] bg-white p-3.5">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[14px] font-medium text-gray-900 truncate">{{ buyer.buyerName }}</p>
@@ -413,7 +413,7 @@ onMounted(() => load())
             >
               <span class="min-w-0 truncate">{{ it.name }} · {{ it.unit }}</span>
               <span class="shrink-0">× {{ it.qty }}</span>
-              <span class="shrink-0 w-16 text-right tabular-nums">¥{{ yuan(it.amount) }}</span>
+              <span class="shrink-0 w-16 text-right tabular-nums text-[#E8662A]">¥{{ yuan(it.amount) }}</span>
             </div>
           </div>
 
@@ -458,7 +458,7 @@ onMounted(() => load())
     aria-modal="true"
     @click.self="closeCopyModal"
   >
-    <div class="w-full max-w-[420px] rounded-xl bg-white p-4">
+    <div class="w-full max-w-[420px] rounded-[20px] bg-white p-4">
       <h3 class="text-[15px] font-medium text-gray-900">手动复制对账文本</h3>
       <p class="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2 text-[12px] leading-5 text-amber-800">
         已全选，请按 Ctrl+C 或长按复制

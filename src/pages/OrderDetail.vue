@@ -88,7 +88,7 @@ watch(() => route.params.orderNo, load)
   </div>
 
   <div v-else class="p-3 space-y-2.5">
-    <div class="rounded-xl bg-white p-3.5">
+    <div class="rounded-[20px] bg-white p-3.5">
       <div class="flex items-center justify-between gap-2">
         <span class="text-[12px] text-gray-500">订单号</span>
         <OrderStatusTag :status="order.status" />
@@ -97,7 +97,7 @@ watch(() => route.params.orderNo, load)
       <p class="mt-1 text-[12px] text-gray-400">下单时间 {{ formatDateTime(order.createdAt) }}</p>
     </div>
 
-    <div v-if="batch" class="rounded-xl bg-white p-3.5 text-[12px] text-gray-600 space-y-1.5">
+    <div v-if="batch" class="rounded-[20px] bg-white p-3.5 text-[12px] text-gray-600 space-y-1.5">
       <p class="flex items-center gap-1.5">
         <Clock :size="13" class="text-gray-400 shrink-0" />
         <span>取货时间 {{ formatDateTime(batch.pickupAt) }}</span>
@@ -108,7 +108,7 @@ watch(() => route.params.orderNo, load)
       </p>
     </div>
 
-    <div class="rounded-xl bg-white p-3.5 text-[13px] text-gray-700 space-y-1.5">
+    <div class="rounded-[20px] bg-white p-3.5 text-[13px] text-gray-700 space-y-1.5">
       <p class="flex items-center gap-1.5">
         <User :size="13" class="text-gray-400 shrink-0" />
         <span>{{ order.buyerName }}</span>
@@ -126,7 +126,7 @@ watch(() => route.params.orderNo, load)
       </p>
     </div>
 
-    <div class="rounded-xl bg-white p-3.5">
+    <div class="rounded-[20px] bg-white p-3.5">
       <p class="text-[13px] font-medium text-gray-900">商品明细</p>
       <div class="mt-2 space-y-2">
         <div

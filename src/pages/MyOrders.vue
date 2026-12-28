@@ -65,7 +65,7 @@ onMounted(load)
       v-for="order in orders"
       :key="order.orderNo"
       type="button"
-      class="w-full text-left rounded-xl bg-white p-3.5"
+      class="w-full text-left rounded-[20px] bg-white p-3.5"
       @click="router.push(`/orders/${order.orderNo}`)"
     >
       <div class="flex items-center justify-between gap-2">

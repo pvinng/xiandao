@@ -49,7 +49,7 @@ onMounted(load)
   </div>
 
   <div v-else class="p-3 space-y-2.5">
-    <div class="rounded-xl bg-white p-4 text-center">
+    <div class="rounded-[20px] bg-white p-4 text-center">
       <CircleCheck :size="40" class="mx-auto text-green-600" />
       <p class="mt-2 text-[15px] font-medium text-gray-900">下单成功</p>
       <p class="mt-1 text-[12px] text-gray-500">请截图或记住订单号，取货时出示</p>
@@ -59,7 +59,7 @@ onMounted(load)
       </p>
     </div>
 
-    <div v-if="batch" class="rounded-xl bg-white p-3.5 text-[12px] text-gray-600 space-y-1.5">
+    <div v-if="batch" class="rounded-[20px] bg-white p-3.5 text-[12px] text-gray-600 space-y-1.5">
       <p class="flex items-center gap-1.5">
         <Clock :size="13" class="text-gray-400 shrink-0" />
         <span>取货时间 {{ formatDateTime(batch.pickupAt) }}</span>
@@ -70,7 +70,7 @@ onMounted(load)
       </p>
     </div>
 
-    <div class="rounded-xl bg-white p-3.5">
+    <div class="rounded-[20px] bg-white p-3.5">
       <p class="text-[13px] font-medium text-gray-900">商品明细</p>
       <div class="mt-2 space-y-2">
         <div
