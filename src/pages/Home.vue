@@ -111,6 +111,10 @@ onUnmounted(() => {
     </p>
   </div>
 
+  <p class="mx-3 mt-2 text-[11px] leading-4 text-gray-400">
+    演示数据：商品与价格均为示例，下单时请勿填写真实姓名和手机号。
+  </p>
+
   <div v-if="loading" class="py-16 text-center text-[13px] text-gray-400">加载中…</div>
 
   <div v-else-if="errorMsg" class="px-3 pt-3">
