@@ -61,14 +61,14 @@ function logout() {
       <p class="mt-1 text-[12px] text-gray-400">可以查看全部订单与对账汇总</p>
       <button
         type="button"
-        class="mt-5 w-full max-w-[260px] py-2.5 rounded-lg bg-green-600 text-white text-[14px] font-medium"
+        class="mt-5 w-full max-w-[260px] py-2.5 rounded-[14px] bg-green-600 text-white text-[14px] font-medium"
         @click="router.push('/leader/orders')"
       >
         进入团长订单
       </button>
       <button
         type="button"
-        class="mt-2.5 w-full max-w-[260px] py-2.5 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600"
+        class="mt-2.5 w-full max-w-[260px] py-2.5 rounded-[14px] border border-gray-200 bg-white text-[13px] text-gray-600"
         @click="logout"
       >
         退出团长身份
@@ -101,7 +101,7 @@ function logout() {
         </p>
         <button
           type="submit"
-          class="mt-3 w-full py-2.5 rounded-lg bg-green-600 text-white text-[14px] font-medium"
+          class="mt-3 w-full py-2.5 rounded-[14px] bg-green-600 text-white text-[14px] font-medium"
         >
           验证并进入
         </button>
@@ -109,7 +109,7 @@ function logout() {
 
       <button
         type="button"
-        class="mt-2.5 w-full max-w-[260px] py-2.5 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600"
+        class="mt-2.5 w-full max-w-[260px] py-2.5 rounded-[14px] border border-gray-200 bg-white text-[13px] text-gray-600"
         @click="router.push('/')"
       >
         返回首页

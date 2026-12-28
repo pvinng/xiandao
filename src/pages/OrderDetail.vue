@@ -79,7 +79,7 @@ watch(() => route.params.orderNo, load)
     <EmptyState text="订单不存在" hint="可能已被清空或订单号有误">
       <button
         type="button"
-        class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600"
+        class="px-4 py-2 rounded-[14px] border border-gray-200 bg-white text-[13px] text-gray-600"
         @click="router.push('/orders')"
       >
         看我的订单
@@ -148,7 +148,7 @@ watch(() => route.params.orderNo, load)
     <button
       v-if="canCancel"
       type="button"
-      class="w-full py-2.5 rounded-lg border border-red-200 bg-white text-[14px] text-red-600 disabled:text-gray-300"
+      class="w-full py-2.5 rounded-[14px] border border-red-200 bg-white text-[14px] text-red-600 disabled:text-gray-300"
       :disabled="cancelling"
       @click="askCancel = true"
     >

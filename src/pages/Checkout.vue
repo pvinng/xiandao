@@ -120,7 +120,7 @@ onMounted(() => {
     <EmptyState text="购物车是空的" hint="先去挑点水果再结算">
       <button
         type="button"
-        class="px-4 py-2 rounded-lg bg-green-600 text-white text-[13px]"
+        class="px-4 py-2 rounded-[14px] bg-green-600 text-white text-[13px]"
         @click="router.push('/')"
       >
         去逛逛
@@ -239,7 +239,7 @@ onMounted(() => {
 
     <button
       type="button"
-      class="w-full py-2.5 rounded-lg bg-green-600 text-white text-[14px] font-medium disabled:bg-gray-300"
+      class="w-full py-2.5 rounded-[14px] bg-green-600 text-white text-[14px] font-medium disabled:bg-gray-300"
       :disabled="submitting || hasError"
       @click="submit"
     >

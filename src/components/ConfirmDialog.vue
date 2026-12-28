@@ -25,14 +25,14 @@ const emit = defineEmits(['confirm', 'cancel'])
       <div class="mt-4 flex gap-2">
         <button
           type="button"
-          class="flex-1 py-2 rounded-lg border border-gray-200 text-[13px] text-gray-600"
+          class="flex-1 py-2 rounded-[14px] border border-gray-200 text-[13px] text-gray-600"
           @click="emit('cancel')"
         >
           {{ cancelText }}
         </button>
         <button
           type="button"
-          class="flex-1 py-2 rounded-lg text-[13px] text-white"
+          class="flex-1 py-2 rounded-[14px] text-[13px] text-white"
           :class="danger ? 'bg-red-600' : 'bg-green-600'"
           @click="emit('confirm')"
         >

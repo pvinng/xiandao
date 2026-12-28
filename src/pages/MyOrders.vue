@@ -52,7 +52,7 @@ onMounted(load)
     <EmptyState text="还没有订单" hint="下单后可以在这里查看订单和取货信息">
       <button
         type="button"
-        class="px-4 py-2 rounded-lg bg-green-600 text-white text-[13px]"
+        class="px-4 py-2 rounded-[14px] bg-green-600 text-white text-[13px]"
         @click="router.push('/')"
       >
         去逛逛

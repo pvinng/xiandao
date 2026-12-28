@@ -41,7 +41,7 @@ function onChange(next) {
 </script>
 
 <template>
-  <article class="bg-white rounded-xl p-3 flex gap-3">
+  <article class="bg-white rounded-[20px] p-3 flex gap-3">
     <RouterLink :to="`/product/${product.id}`" class="shrink-0">
       <img
         :src="resolveImage(product.image)"
@@ -53,21 +53,21 @@ function onChange(next) {
     <div class="flex-1 min-w-0 flex flex-col">
       <RouterLink
         :to="`/product/${product.id}`"
-        class="text-[14px] font-medium text-gray-900 truncate"
+        class="text-[17px] font-bold text-gray-900 truncate"
       >
         {{ product.name }}
       </RouterLink>
 
-      <p class="mt-0.5 flex items-center gap-1 text-[12px] text-gray-500 truncate">
+      <p class="mt-0.5 flex items-center gap-1 text-[12px] text-[#7A837C] truncate">
         <MapPin :size="12" class="shrink-0" />
         <span class="truncate">{{ product.origin }} · {{ product.unit }}</span>
       </p>
 
       <div class="mt-auto pt-2 flex items-end justify-between gap-2">
         <div class="min-w-0">
-          <PriceTag :value="product.price" />
-          <span v-if="soldOut" class="ml-1.5 text-[11px] text-gray-400">已售罄</span>
-          <span v-else class="ml-1.5 text-[11px] text-gray-400">库存 {{ product.stock }}</span>
+          <PriceTag :value="product.price" size="lg" />
+          <span v-if="soldOut" class="ml-1.5 text-[11px] text-[#7A837C]">已售罄</span>
+          <span v-else class="ml-1.5 text-[11px] text-[#7A837C]">库存 {{ product.stock }}</span>
         </div>
 
         <Stepper

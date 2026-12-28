@@ -40,7 +40,7 @@ onMounted(load)
     <EmptyState text="找不到这张订单" hint="订单号可能不正确">
       <button
         type="button"
-        class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600"
+        class="px-4 py-2 rounded-[14px] border border-gray-200 bg-white text-[13px] text-gray-600"
         @click="router.push('/orders')"
       >
         看我的订单
@@ -92,14 +92,14 @@ onMounted(load)
     <div class="flex gap-2.5">
       <button
         type="button"
-        class="flex-1 py-2.5 rounded-lg bg-green-600 text-white text-[14px] font-medium"
+        class="flex-1 py-2.5 rounded-[14px] bg-green-600 text-white text-[14px] font-medium"
         @click="router.push(`/orders/${order.orderNo}`)"
       >
         查看订单
       </button>
       <button
         type="button"
-        class="px-4 py-2.5 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600"
+        class="px-4 py-2.5 rounded-[14px] border border-gray-200 bg-white text-[13px] text-gray-600"
         @click="router.push('/')"
       >
         回首页

@@ -134,7 +134,7 @@ onUnmounted(() => {
     <EmptyState text="商品加载失败" :hint="errorMsg">
       <button
         type="button"
-        class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600"
+        class="px-4 py-2 rounded-[14px] border border-gray-200 bg-white text-[13px] text-gray-600"
         @click="load"
       >
         重试

@@ -72,7 +72,7 @@ watch(() => route.params.id, load)
     <EmptyState text="商品加载失败" :hint="errorMsg">
       <button
         type="button"
-        class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600"
+        class="px-4 py-2 rounded-[14px] border border-gray-200 bg-white text-[13px] text-gray-600"
         @click="load"
       >
         重试
@@ -84,7 +84,7 @@ watch(() => route.params.id, load)
     <EmptyState text="商品不存在或已下架" hint="回首页看看本期其他商品">
       <button
         type="button"
-        class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600"
+        class="px-4 py-2 rounded-[14px] border border-gray-200 bg-white text-[13px] text-gray-600"
         @click="router.push('/')"
       >
         返回首页
@@ -135,7 +135,7 @@ watch(() => route.params.id, load)
     <div class="mx-3 mt-3 flex items-center gap-2.5">
       <button
         type="button"
-        class="flex-1 py-2.5 rounded-lg bg-green-600 text-white text-[14px] font-medium disabled:bg-gray-200 disabled:text-gray-400"
+        class="flex-1 py-2.5 rounded-[14px] bg-green-600 text-white text-[14px] font-medium disabled:bg-gray-200 disabled:text-gray-400"
         :disabled="soldOut"
         @click="onAdd"
       >
@@ -143,7 +143,7 @@ watch(() => route.params.id, load)
       </button>
       <button
         type="button"
-        class="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600 inline-flex items-center gap-1.5"
+        class="px-3.5 py-2.5 rounded-[14px] border border-gray-200 bg-white text-[13px] text-gray-600 inline-flex items-center gap-1.5"
         @click="router.push('/cart')"
       >
         <ShoppingCart :size="16" />

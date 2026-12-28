@@ -11,7 +11,7 @@ const router = useRouter()
   <EmptyState text="没有这个页面" hint="可能链接输错了">
     <button
       type="button"
-      class="px-4 py-2 rounded-lg bg-green-600 text-white text-[13px]"
+      class="px-4 py-2 rounded-[14px] bg-green-600 text-white text-[13px]"
       @click="router.push('/')"
     >
       回首页

@@ -212,7 +212,7 @@ onMounted(() => load())
     <div class="rounded-xl bg-white p-3">
       <button
         type="button"
-        class="w-full py-2.5 rounded-lg bg-green-600 text-white text-[14px] font-medium inline-flex items-center justify-center gap-1.5"
+        class="w-full py-2.5 rounded-[14px] bg-green-600 text-white text-[14px] font-medium inline-flex items-center justify-center gap-1.5"
         @click="copyText"
       >
         <Copy :size="15" />
@@ -248,7 +248,7 @@ onMounted(() => load())
         v-for="item in TABS"
         :key="item.key"
         type="button"
-        class="py-2 rounded-lg text-[13px] transition-colors"
+        class="py-2 rounded-[14px] text-[13px] transition-colors"
         :class="tab === item.key ? 'bg-green-600 text-white' : 'text-gray-600'"
         @click="tab = item.key"
       >
@@ -326,7 +326,7 @@ onMounted(() => load())
               v-for="next in actionsOf(order)"
               :key="next"
               type="button"
-              class="flex-1 py-2 rounded-lg text-[13px] disabled:opacity-50"
+              class="flex-1 py-2 rounded-[14px] text-[13px] disabled:opacity-50"
               :class="
                 next === ORDER_STATUS.CANCELLED
                   ? 'border border-red-200 bg-white text-red-600'
@@ -474,14 +474,14 @@ onMounted(() => load())
       <div class="mt-3 flex gap-2">
         <button
           type="button"
-          class="flex-1 py-2 rounded-lg border border-gray-200 text-[13px] text-gray-600"
+          class="flex-1 py-2 rounded-[14px] border border-gray-200 text-[13px] text-gray-600"
           @click="selectAll"
         >
           重新全选
         </button>
         <button
           type="button"
-          class="flex-1 py-2 rounded-lg bg-green-600 text-white text-[13px]"
+          class="flex-1 py-2 rounded-[14px] bg-green-600 text-white text-[13px]"
           @click="closeCopyModal"
         >
           关闭
