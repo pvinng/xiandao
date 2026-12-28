@@ -1,0 +1,200 @@
+// 数据读写层（仓储）：页面唯一的数据出入口。
+//
+// 约定：
+// 1. 所有方法返回 Promise，页面只用 `await repository.xxx()`，绝不直接碰 localStorage。
+// 2. 业务规则（校验、截单判断、扣库存、状态机）全部写在这里，适配器只做存取。
+// 3. 换云端时只改 src/data/index.js 里选用的适配器，本文件与页面代码都不动。
+//
+// 适配器需要实现的接口：
+//   name                          字符串，标识数据源
+//   ensureSeed(seedFactory)       可选，首次初始化
+//   readAll(collection)           读取整个集合
+//   readOne(collection, id)       读取单条
+//   upsert(collection, item)      新增或覆盖一条
+//   remove(collection, id)        删除一条
+
+import {
+  COLLECTIONS,
+  ORDER_STATUS,
+  ORDER_STATUS_META,
+  BATCH_STATUS,
+  ACTOR,
+  canTransition,
+  validateBuyer,
+  validateProduct
+} from './models'
+import { makeOrderNo } from '../utils/id'
+
+const { PRODUCTS, BATCHES, ORDERS } = COLLECTIONS
+
+function byCutoffDesc(a, b) {
+  return (b.cutoffAt || 0) - (a.cutoffAt || 0)
+}
+
+export function createRepository(adapter) {
+  /** 当前开团批次：优先取状态为 open 的最新批次，否则取最新一条 */
+  async function resolveBatch(id) {
+    if (id) return adapter.readOne(BATCHES, id)
+    const list = await adapter.readAll(BATCHES)
+    if (!list.length) return null
+    const open = list.filter((b) => b.status === BATCH_STATUS.OPEN).sort(byCutoffDesc)
+    return open[0] || list.slice().sort(byCutoffDesc)[0]
+  }
+
+  return {
+    /** 当前使用的数据源名称，页面可用于显示「本地演示数据」等提示 */
+    source: adapter.name,
+
+    /** 上架商品列表，默认只返回在售商品 */
+    async listProducts({ includeOffShelf = false, batchId } = {}) {
+      const list = await adapter.readAll(PRODUCTS)
+      return list
+        .filter((p) => (includeOffShelf ? true : p.onSale !== false))
+        .filter((p) => (batchId ? p.batchId === batchId : true))
+        .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+    },
+
+    async getProduct(id) {
+      if (!id) return null
+      return adapter.readOne(PRODUCTS, id)
+    },
+
+    /** 新增或修改商品（团长用，今天不做） */
+    async saveProduct(product) {
+      const error = validateProduct(product)
+      if (error) throw new Error(error)
+      return adapter.upsert(PRODUCTS, product)
+    },
+
+    /** 不传 id 时返回当前开团批次 */
+    async getBatch(id) {
+      return resolveBatch(id)
+    },
+
+    async saveBatch(batch) {
+      if (!batch || !batch.id) throw new Error('缺少批次 ID')
+      if (!batch.title) throw new Error('请填写开团标题')
+      return adapter.upsert(BATCHES, batch)
+    },
+
+    /**
+     * 下单：校验截单时间与库存 → 扣库存 → 写订单。
+     * 订单里的商品名称与价格是下单时的快照，团长事后改价不影响已下的单。
+     *
+     * @param {object} payload
+     * @param {string} payload.buyerName 姓名
+     * @param {string} payload.buyerPhone 手机号
+     * @param {string} payload.dorm 宿舍楼栋
+     * @param {string} [payload.remark] 备注
+     * @param {{productId:string, qty:number}[]} payload.items
+     * @param {string} [payload.idemKey] 幂等键：同一次结算会话生成的唯一值，
+     *        重复提交时直接返回已创建的订单，避免重复下单
+     */
+    async createOrder(payload) {
+      const { buyerName, buyerPhone, dorm, remark = '', items = [], idemKey = '' } = payload || {}
+
+      // 幂等：同一结算会话已下过单，直接返回原订单
+      if (idemKey) {
+        const all = await adapter.readAll(ORDERS)
+        const existing = all.find((o) => o.idemKey === idemKey)
+        if (existing) return existing
+      }
+
+      const buyerError = validateBuyer({ buyerName, buyerPhone, dorm })
+      if (buyerError) throw new Error(buyerError)
+
+      if (!Array.isArray(items) || items.length === 0) throw new Error('购物车是空的')
+
+      const batch = await resolveBatch()
+      if (!batch) throw new Error('当前没有开团批次')
+      if (batch.status !== BATCH_STATUS.OPEN) throw new Error('本期已截单，请等下一期')
+      if (Date.now() >= batch.cutoffAt) throw new Error('已过截单时间，本期不再接单')
+
+      // 逐项校验并生成快照
+      const snapshot = []
+      for (const row of items) {
+        const qty = Number(row.qty)
+        if (!Number.isInteger(qty) || qty <= 0) throw new Error('商品数量必须是不小于 1 的整数')
+        const product = await adapter.readOne(PRODUCTS, row.productId)
+        if (!product || product.onSale === false) throw new Error('有商品已下架，请刷新后重试')
+        if (product.stock < qty) {
+          throw new Error(`「${product.name}」库存不足，仅剩 ${product.stock} 份`)
+        }
+        snapshot.push({
+          productId: product.id,
+          name: product.name,
+          unit: product.unit,
+          price: product.price,
+          qty,
+          subtotal: product.price * qty
+        })
+      }
+
+      const totalAmount = snapshot.reduce((sum, it) => sum + it.subtotal, 0)
+
+      // 先扣库存再写订单。localStorage 下这两步不是原子操作，
+      // 若中途失败可能少扣库存；接云端后改用数据库事务或 RPC 解决。
+      for (const it of snapshot) {
+        const product = await adapter.readOne(PRODUCTS, it.productId)
+        await adapter.upsert(PRODUCTS, { ...product, stock: product.stock - it.qty })
+      }
+
+      const order = {
+        orderNo: makeOrderNo(),
+        idemKey: String(idemKey || ''),
+        batchId: batch.id,
+        buyerName: String(buyerName).trim(),
+        buyerPhone: String(buyerPhone).trim(),
+        dorm: String(dorm).trim(),
+        items: snapshot,
+        totalAmount,
+        status: ORDER_STATUS.PENDING,
+        createdAt: Date.now(),
+        remark: String(remark || '').trim()
+      }
+
+      return adapter.upsert(ORDERS, order)
+    },
+
+    /** 订单列表；传 buyerPhone 只返回该同学自己的订单，不传返回全部（团长用） */
+    async listOrders({ buyerPhone } = {}) {
+      const list = await adapter.readAll(ORDERS)
+      return list
+        .filter((o) => (buyerPhone ? o.buyerPhone === buyerPhone : true))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    },
+
+    async getOrder(orderNo) {
+      if (!orderNo) return null
+      return adapter.readOne(ORDERS, orderNo)
+    },
+
+    /**
+     * 状态流转；非法迁移直接抛错，取消时回滚库存。
+     * @param {string} orderNo 订单号
+     * @param {string} nextStatus 目标状态
+     * @param {{actor?:'buyer'|'leader'}} options actor 决定允许的迁移表
+     */
+    async updateOrderStatus(orderNo, nextStatus, { actor = ACTOR.LEADER } = {}) {
+      const order = await adapter.readOne(ORDERS, orderNo)
+      if (!order) throw new Error('订单不存在')
+      if (!canTransition(order.status, nextStatus, actor)) {
+        const who = actor === ACTOR.BUYER ? '买家' : '团长'
+        const from = ORDER_STATUS_META[order.status]?.label || order.status
+        const to = ORDER_STATUS_META[nextStatus]?.label || nextStatus
+        throw new Error(`${who}不能把订单从「${from}」改为「${to}」`)
+      }
+
+      if (nextStatus === ORDER_STATUS.CANCELLED) {
+        for (const it of order.items || []) {
+          const product = await adapter.readOne(PRODUCTS, it.productId)
+          if (product) {
+            await adapter.upsert(PRODUCTS, { ...product, stock: product.stock + it.qty })
+          }
+        }
+      }
+
+      return adapter.upsert(ORDERS, { ...order, status: nextStatus })
+    }
+  }
+}

@@ -1,0 +1,133 @@
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Lock, X, ShieldAlert, Clock, MapPin } from '@lucide/vue'
+import AppHeader from '../components/AppHeader.vue'
+import EmptyState from '../components/EmptyState.vue'
+import ProductCard from '../components/ProductCard.vue'
+import { repository } from '../data'
+import { useUser } from '../composables/useUser'
+import { countdown, formatDateTime } from '../utils/format'
+
+const route = useRoute()
+const router = useRouter()
+const { isLeader } = useUser()
+
+const loading = ref(true)
+const errorMsg = ref('')
+const products = ref([])
+const batch = ref(null)
+const now = ref(Date.now())
+let timer = null
+
+// 被守卫拦回首页时，路由带上 needLeader=1，这里给出明确提示
+const blocked = computed(() => route.query.needLeader === '1')
+
+const remain = computed(() => (batch.value ? countdown(batch.value.cutoffAt, now.value) : null))
+
+const subtitle = computed(() => {
+  if (!batch.value) return ''
+  if (!remain.value || remain.value.expired) return '本期已截单'
+  return `距截单 ${remain.value.text}`
+})
+
+async function load() {
+  loading.value = true
+  errorMsg.value = ''
+  try {
+    const current = await repository.getBatch()
+    batch.value = current
+    products.value = await repository.listProducts(current ? { batchId: current.id } : {})
+  } catch (err) {
+    errorMsg.value = err.message || '加载失败，请重试'
+  } finally {
+    loading.value = false
+  }
+}
+
+function dismiss() {
+  router.replace({ path: '/', query: {} })
+}
+
+// 已登录直接进团长订单；未登录进团长口令页
+function goLeader() {
+  router.push(isLeader.value ? '/leader/orders' : '/leader/login')
+}
+
+onMounted(() => {
+  load()
+  timer = setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+})
+
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
+</script>
+
+<template>
+  <AppHeader :title="batch ? batch.title : '今日开团'" :subtitle="subtitle">
+    <template #right>
+      <button
+        type="button"
+        class="shrink-0 inline-flex items-center gap-1 px-1 py-1 text-[12px] text-gray-400 hover:text-gray-600"
+        aria-label="团长入口"
+        @click="goLeader"
+      >
+        <Lock :size="13" />
+        <span>团长</span>
+      </button>
+    </template>
+  </AppHeader>
+
+  <div
+    v-if="blocked"
+    class="mx-3 mt-3 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-2"
+    role="alert"
+  >
+    <ShieldAlert :size="16" class="text-amber-600 shrink-0 mt-0.5" />
+    <p class="flex-1 text-[12px] leading-5 text-amber-800">
+      团长数据需要先验证身份，已返回首页。请点右上角「团长」输入口令后进入。
+    </p>
+    <button
+      type="button"
+      class="shrink-0 p-0.5 text-amber-600 hover:text-amber-800"
+      aria-label="关闭提示"
+      @click="dismiss"
+    >
+      <X :size="14" />
+    </button>
+  </div>
+
+  <div v-if="batch" class="mx-3 mt-3 px-3 py-2.5 rounded-lg bg-white text-[12px] text-gray-600 space-y-1">
+    <p class="flex items-center gap-1.5">
+      <Clock :size="13" class="text-gray-400 shrink-0" />
+      <span>截单 {{ formatDateTime(batch.cutoffAt) }}</span>
+    </p>
+    <p class="flex items-center gap-1.5">
+      <MapPin :size="13" class="text-gray-400 shrink-0" />
+      <span>{{ formatDateTime(batch.pickupAt) }} 自提 · {{ batch.pickupPlace }}</span>
+    </p>
+  </div>
+
+  <div v-if="loading" class="py-16 text-center text-[13px] text-gray-400">加载中…</div>
+
+  <div v-else-if="errorMsg" class="px-3 pt-3">
+    <EmptyState text="商品加载失败" :hint="errorMsg">
+      <button
+        type="button"
+        class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-600"
+        @click="load"
+      >
+        重试
+      </button>
+    </EmptyState>
+  </div>
+
+  <EmptyState v-else-if="!products.length" text="本期暂无商品" hint="团长上架后这里会出现" />
+
+  <div v-else class="p-3 space-y-2.5">
+    <ProductCard v-for="product in products" :key="product.id" :product="product" />
+  </div>
+</template>

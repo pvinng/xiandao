@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="草莓">
+  <rect width="160" height="160" fill="#fdeef1"/>
+  <path d="M80 48c26 0 42 16 40 38-2 24-22 46-40 46s-38-22-40-46c-2-22 14-38 40-38z" fill="#e23c4e"/>
+  <path d="M56 46c8 6 16 8 24 8s16-2 24-8c-4 10-14 14-24 14s-20-4-24-14z" fill="#4f9a4a"/>
+  <path d="M80 44c0-8 4-14 10-17" stroke="#4f9a4a" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <circle cx="64" cy="76" r="3" fill="#f8d0a0"/>
+  <circle cx="80" cy="70" r="3" fill="#f8d0a0"/>
+  <circle cx="96" cy="76" r="3" fill="#f8d0a0"/>
+  <circle cx="72" cy="96" r="3" fill="#f8d0a0"/>
+  <circle cx="88" cy="96" r="3" fill="#f8d0a0"/>
+  <circle cx="80" cy="114" r="3" fill="#f8d0a0"/>
+</svg>
