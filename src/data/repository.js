@@ -21,7 +21,8 @@ import {
   ACTOR,
   canTransition,
   validateBuyer,
-  validateProduct
+  validateProduct,
+  validateStock
 } from './models'
 import { makeOrderNo } from '../utils/id'
 
@@ -64,6 +65,32 @@ export function createRepository(adapter) {
       const error = validateProduct(product)
       if (error) throw new Error(error)
       return adapter.upsert(PRODUCTS, product)
+    },
+
+    /**
+     * 团长改库存：必须是 0–9999 的整数。
+     * 云端走 set_product_stock 函数，不开放匿名直接 UPDATE 表。
+     */
+    async setProductStock(id, stock) {
+      if (!id) throw new Error('缺少商品 ID')
+      const error = validateStock(stock)
+      if (error) throw new Error(error)
+      const product = await adapter.readOne(PRODUCTS, id)
+      if (!product) throw new Error('商品不存在')
+      return adapter.upsert(PRODUCTS, { ...product, stock })
+    },
+
+    /**
+     * 团长上下架。下架后首页列表不再显示该商品；
+     * 历史订单里的商品名称与价格是下单时的快照，不受影响。
+     * 云端走 set_product_on_sale 函数，不开放匿名直接 UPDATE 表。
+     */
+    async setProductOnSale(id, onSale) {
+      if (!id) throw new Error('缺少商品 ID')
+      if (typeof onSale !== 'boolean') throw new Error('上架状态不正确')
+      const product = await adapter.readOne(PRODUCTS, id)
+      if (!product) throw new Error('商品不存在')
+      return adapter.upsert(PRODUCTS, { ...product, onSale })
     },
 
     /** 不传 id 时返回当前开团批次 */

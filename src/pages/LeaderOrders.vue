@@ -1,7 +1,7 @@
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { LogOut, RefreshCw, Copy, ChevronRight } from '@lucide/vue'
+import { LogOut, RefreshCw, Copy, ChevronRight, Minus, Plus } from '@lucide/vue'
 import AppHeader from '../components/AppHeader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PriceTag from '../components/PriceTag.vue'
@@ -17,8 +17,9 @@ import {
   summarizeTotal,
   buildReconcileText
 } from '../utils/summary'
-import { formatDateTime, yuan } from '../utils/format'
+import { formatDateTime, yuan, resolveImage } from '../utils/format'
 import { copyToClipboard } from '../utils/clipboard'
+import { STOCK_MAX, STOCK_MIN } from '../data/models'
 
 const router = useRouter()
 const { logoutLeader } = useUser()
@@ -27,7 +28,8 @@ const { show } = useToast()
 const TABS = [
   { key: 'orders', label: '订单列表' },
   { key: 'products', label: '按商品汇总' },
-  { key: 'buyers', label: '按人汇总' }
+  { key: 'buyers', label: '按人汇总' },
+  { key: 'manage', label: '商品管理' }
 ]
 
 const FILTERS = [
@@ -55,6 +57,11 @@ const pendingCancel = ref(null)
 const showPreview = ref(false)
 const copyModal = ref(false)
 const copyArea = ref(null)
+
+// 商品管理（团长）：库存草稿与操作中的商品 ID
+const products = ref([])
+const stockDraft = reactive({})
+const productBusy = ref('')
 
 async function load(silent = false) {
   if (silent) refreshing.value = true
@@ -164,7 +171,81 @@ function logout() {
   router.replace('/')
 }
 
-onMounted(() => load())
+/** 商品管理：读取全部商品（含已下架），并把库存草稿重置为当前值 */
+async function loadProducts() {
+  try {
+    const list = await repository.listProducts({ includeOffShelf: true })
+    products.value = list
+    Object.keys(stockDraft).forEach((key) => delete stockDraft[key])
+    list.forEach((p) => {
+      stockDraft[p.id] = String(p.stock)
+    })
+  } catch (err) {
+    show(err.message || '商品加载失败', 'error')
+  }
+}
+
+/** 把输入框内容解析成合法库存；不合法返回 null */
+function parseStock(value) {
+  const text = String(value ?? '').trim()
+  if (!/^\d+$/.test(text)) return null
+  const n = Number(text)
+  if (n < STOCK_MIN || n > STOCK_MAX) return null
+  return n
+}
+
+/** −/+ 调整，夹在 0–9999 之间 */
+function stepStock(product, delta) {
+  const parsed = parseStock(stockDraft[product.id])
+  const base = parsed === null ? product.stock : parsed
+  const next = Math.min(STOCK_MAX, Math.max(STOCK_MIN, base + delta))
+  stockDraft[product.id] = String(next)
+}
+
+async function saveStock(product) {
+  if (productBusy.value) return
+  const value = parseStock(stockDraft[product.id])
+  if (value === null) {
+    show(`库存必须是 ${STOCK_MIN}–${STOCK_MAX} 之间的整数`, 'error')
+    stockDraft[product.id] = String(product.stock)
+    return
+  }
+  if (value === product.stock) {
+    show('库存没有变化', 'info')
+    return
+  }
+  productBusy.value = product.id
+  try {
+    await repository.setProductStock(product.id, value)
+    await loadProducts()
+    show(`「${product.name}」库存已改为 ${value}`, 'success')
+  } catch (err) {
+    show(err.message || '库存更新失败', 'error')
+    stockDraft[product.id] = String(product.stock)
+  } finally {
+    productBusy.value = ''
+  }
+}
+
+async function toggleOnSale(product) {
+  if (productBusy.value) return
+  const next = product.onSale === false
+  productBusy.value = product.id
+  try {
+    await repository.setProductOnSale(product.id, next)
+    await loadProducts()
+    show(next ? `「${product.name}」已重新上架` : `「${product.name}」已下架，首页不再显示`, 'success')
+  } catch (err) {
+    show(err.message || '操作失败，请重试', 'error')
+  } finally {
+    productBusy.value = ''
+  }
+}
+
+onMounted(() => {
+  load()
+  loadProducts()
+})
 </script>
 
 <template>
@@ -243,7 +324,7 @@ onMounted(() => load())
     </div>
 
     <!-- 面板切换 -->
-    <div class="grid grid-cols-3 gap-1 rounded-[20px] bg-white p-1">
+    <div class="grid grid-cols-4 gap-1 rounded-[20px] bg-white p-1">
       <button
         v-for="item in TABS"
         :key="item.key"
@@ -388,7 +469,7 @@ onMounted(() => load())
     </template>
 
     <!-- 按人汇总 -->
-    <template v-else>
+    <template v-else-if="tab === 'buyers'">
       <div v-if="!byBuyer.length" class="rounded-[20px] bg-white">
         <EmptyState text="暂无订单" hint="下单后这里会按同学汇总" />
       </div>
@@ -446,6 +527,96 @@ onMounted(() => load())
             </ul>
           </div>
         </div>
+      </div>
+    </template>
+
+    <!-- 商品管理 -->
+    <template v-else>
+      <div v-if="!products.length" class="rounded-[20px] bg-white">
+        <EmptyState text="还没有商品" hint="商品由后台初始化后显示在这里" />
+      </div>
+
+      <div v-else class="space-y-2.5">
+        <div v-for="p in products" :key="p.id" class="rounded-[20px] bg-white p-3.5">
+          <div class="flex gap-3">
+            <img
+              :src="resolveImage(p.image)"
+              :alt="p.name"
+              class="w-14 h-14 rounded-lg object-cover bg-gray-100 shrink-0"
+            />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-[15px] font-bold text-gray-900 truncate">{{ p.name }}</p>
+                <span
+                  class="shrink-0 px-2 py-0.5 rounded text-[11px]"
+                  :class="p.onSale ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'"
+                >
+                  {{ p.onSale ? '在售' : '已下架' }}
+                </span>
+              </div>
+              <p class="mt-0.5 text-[12px] text-[#7A837C] truncate">{{ p.origin }} · {{ p.unit }}</p>
+              <div class="mt-1">
+                <PriceTag :value="p.price" />
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[12px] text-gray-500">库存</span>
+              <button
+                type="button"
+                class="w-8 h-8 rounded-[14px] border border-gray-200 flex items-center justify-center text-gray-600 disabled:opacity-50"
+                aria-label="减少库存"
+                :disabled="productBusy === p.id"
+                @click="stepStock(p, -1)"
+              >
+                <Minus :size="14" />
+              </button>
+              <input
+                v-model="stockDraft[p.id]"
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                class="w-16 h-8 px-2 rounded-[12px] border border-gray-200 text-center text-[14px] tabular-nums outline-none focus:border-green-500"
+                :aria-label="`${p.name} 库存`"
+              />
+              <button
+                type="button"
+                class="w-8 h-8 rounded-[14px] border border-gray-200 flex items-center justify-center text-gray-600 disabled:opacity-50"
+                aria-label="增加库存"
+                :disabled="productBusy === p.id"
+                @click="stepStock(p, 1)"
+              >
+                <Plus :size="14" />
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="px-3 py-2 rounded-[14px] bg-green-600 text-white text-[13px] disabled:opacity-50"
+                :disabled="productBusy === p.id"
+                @click="saveStock(p)"
+              >
+                保存库存
+              </button>
+              <button
+                type="button"
+                class="px-3 py-2 rounded-[14px] border text-[13px] disabled:opacity-50"
+                :class="p.onSale ? 'border-red-200 text-red-600' : 'border-green-600 text-green-600'"
+                :disabled="productBusy === p.id"
+                @click="toggleOnSale(p)"
+              >
+                {{ p.onSale ? '下架' : '上架' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p class="px-1 text-[11px] leading-4 text-gray-400">
+          库存必须是 0–9999 的整数。下架后首页不再显示该商品；历史订单里的商品名称与价格是下单时的快照，不受影响。
+        </p>
       </div>
     </template>
   </div>

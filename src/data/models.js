@@ -130,3 +130,16 @@ export function validateProduct(product) {
   if (!Number.isInteger(product.stock) || product.stock < 0) return '库存必须是不小于 0 的整数'
   return null
 }
+
+/** 库存取值范围（团长端可改） */
+export const STOCK_MIN = 0
+export const STOCK_MAX = 9999
+
+/** 库存校验：必须是 0–9999 的整数，返回错误文案；通过返回 null */
+export function validateStock(stock) {
+  if (!Number.isInteger(stock)) return '库存必须是整数'
+  if (stock < STOCK_MIN || stock > STOCK_MAX) {
+    return `库存必须是 ${STOCK_MIN}–${STOCK_MAX} 之间的整数`
+  }
+  return null
+}

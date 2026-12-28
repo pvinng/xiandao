@@ -3,9 +3,11 @@
 // 权限收敛（演示阶段）：
 //   products / batches  匿名只读
 //   orders              匿名可读、可新增；不允许删除
-//   库存与订单状态       平台禁止匿名 UPDATE，只能走数据库函数
-//                       set_product_stock / insert_order / set_order_status
-// 因此本适配器把「改库存」「改状态」翻译成函数调用，repository.js 与页面代码都不用改。
+//   库存与上下架         平台禁止匿名 UPDATE，只能走数据库函数
+//                       set_product_stock / set_product_on_sale
+//   订单状态            set_order_status
+// 因此本适配器把「改库存」「上下架」「改状态」翻译成函数调用，
+// repository.js 与页面代码都不用改。
 
 import { createWorkBuddyCloud } from '@tencent-ai/workbuddy-cloud-sdk'
 import { COLLECTIONS } from '../models'
@@ -129,17 +131,37 @@ export function createCloudAdapter(config = cloudPublicConfig) {
     return toOrder(data)
   }
 
-  /** 商品：演示阶段只允许改库存（走函数），不允许新增或删除 */
-  async function updateProductStock(product) {
+  /**
+   * 商品：演示阶段只允许改库存与上下架，且都走数据库函数，
+   * 不开放匿名直接 UPDATE 表。新增、删除一律拒绝（商品由后台初始化）。
+   * 只在字段确实变化时才调用对应函数，下单扣库存不会误触上下架。
+   */
+  async function updateProduct(product) {
     const existing = await selectOne(PRODUCTS, product.id)
     if (!existing) throw new Error('云端没有这个商品，演示阶段商品由后台维护')
-    const { data, error } = await db.rpc('set_product_stock', {
-      p_id: product.id,
-      p_stock: Number(product.stock)
-    })
-    if (error) throw wrapError(error, '库存更新失败')
-    const stock = typeof data === 'number' ? data : Number(product.stock)
-    return { ...existing, stock }
+
+    let next = existing
+
+    if (Number(product.stock) !== existing.stock) {
+      const { data, error } = await db.rpc('set_product_stock', {
+        p_id: product.id,
+        p_stock: Number(product.stock)
+      })
+      if (error) throw wrapError(error, '库存更新失败')
+      next = { ...next, stock: typeof data === 'number' ? data : Number(product.stock) }
+    }
+
+    if (product.onSale !== existing.onSale) {
+      const want = product.onSale === true
+      const { data, error } = await db.rpc('set_product_on_sale', {
+        p_id: product.id,
+        p_on_sale: want
+      })
+      if (error) throw wrapError(error, '上下架失败')
+      next = { ...next, onSale: data === true }
+    }
+
+    return next
   }
 
   return {
@@ -163,7 +185,7 @@ export function createCloudAdapter(config = cloudPublicConfig) {
 
     async upsert(collection, item) {
       if (collection === ORDERS) return upsertOrder(item)
-      if (collection === PRODUCTS) return updateProductStock(item)
+      if (collection === PRODUCTS) return updateProduct(item)
       throw new Error('云端不支持修改开团信息')
     },
 
