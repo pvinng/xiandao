@@ -2,7 +2,6 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Lock, X, ShieldAlert, Clock, MapPin } from '@lucide/vue'
-import AppHeader from '../components/AppHeader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ProductCard from '../components/ProductCard.vue'
 import { repository } from '../data'
@@ -67,19 +66,44 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <AppHeader :title="batch ? batch.title : '今日开团'" :subtitle="subtitle">
-    <template #right>
+  <!-- 开团头部：深绿大圆角卡片（标题 + 倒计时胶囊 + 截单/自提信息 + 团长入口） -->
+  <section class="mx-3 mt-3 rounded-[24px] bg-[#173D2B] p-[18px]">
+    <div class="flex items-start justify-between gap-3">
+      <h1 class="min-w-0 text-[22px] font-bold leading-7 text-white">
+        {{ batch ? batch.title : '今日开团' }}
+      </h1>
       <button
         type="button"
-        class="shrink-0 inline-flex items-center gap-1 px-1 py-1 text-[12px] text-gray-400 hover:text-gray-600"
+        class="shrink-0 inline-flex items-center gap-1 rounded-full border border-white/30 px-2.5 py-1 text-[12px] text-white"
         aria-label="团长入口"
         @click="goLeader"
       >
         <Lock :size="13" />
         <span>团长</span>
       </button>
-    </template>
-  </AppHeader>
+    </div>
+
+    <div class="mt-2.5">
+      <span
+        class="inline-flex items-center gap-1.5 rounded-full border border-[#E8662A] px-2.5 py-1 text-[12px] font-medium tabular-nums text-[#FFB488]"
+        style="background-color: rgba(232, 102, 42, 0.2)"
+      >
+        <Clock :size="12" class="shrink-0" />
+        <span>{{ subtitle || '加载中…' }}</span>
+      </span>
+    </div>
+
+    <div v-if="batch" class="mt-3 space-y-1 text-[12px] text-[#BFD9C9]">
+      <p class="flex items-center gap-1.5">
+        <Clock :size="13" class="shrink-0" />
+        <span>截单 {{ formatDateTime(batch.cutoffAt) }}</span>
+      </p>
+      <p class="flex items-center gap-1.5">
+        <MapPin :size="13" class="shrink-0" />
+        <span>{{ formatDateTime(batch.pickupAt) }} 自提 · {{ batch.pickupPlace }}</span>
+      </p>
+    </div>
+  </section>
 
   <div
     v-if="blocked"
@@ -98,17 +122,6 @@ onUnmounted(() => {
     >
       <X :size="14" />
     </button>
-  </div>
-
-  <div v-if="batch" class="mx-3 mt-3 px-3 py-2.5 rounded-lg bg-white text-[12px] text-gray-600 space-y-1">
-    <p class="flex items-center gap-1.5">
-      <Clock :size="13" class="text-gray-400 shrink-0" />
-      <span>截单 {{ formatDateTime(batch.cutoffAt) }}</span>
-    </p>
-    <p class="flex items-center gap-1.5">
-      <MapPin :size="13" class="text-gray-400 shrink-0" />
-      <span>{{ formatDateTime(batch.pickupAt) }} 自提 · {{ batch.pickupPlace }}</span>
-    </p>
   </div>
 
   <p class="mx-3 mt-2 text-[11px] leading-4 text-gray-400">
