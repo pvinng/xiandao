@@ -24,14 +24,24 @@ export const dataStatus = reactive({
 let current = local
 let cloud = null
 
-try {
-  cloud = createCloudAdapter()
-  current = cloud
-  dataStatus.source = cloud.name
-} catch (err) {
+// 只有原来绑定 WorkBuddy 云服务的站点才走云端；
+// 其他托管域名（如 GitHub Pages / doubao.link）跨域访问云端必然失败，直接用本机演示数据，避免启动时等待超时。
+const cloudAllowed = window.location.hostname.endsWith('.workbuddy.host')
+
+if (cloudAllowed) {
+  try {
+    cloud = createCloudAdapter()
+    current = cloud
+    dataStatus.source = cloud.name
+  } catch (err) {
+    dataStatus.degraded = true
+    dataStatus.message = '云端初始化失败，已改用本机数据'
+    console.error('[xiandao] 云端适配器初始化失败：', err)
+  }
+} else {
+  dataStatus.source = local.name
   dataStatus.degraded = true
-  dataStatus.message = '云端初始化失败，已改用本机数据'
-  console.error('[xiandao] 云端适配器初始化失败：', err)
+  dataStatus.message = '演示版：当前数据只保存在这台设备，换手机或浏览器不同步'
 }
 
 /** 云端出错 → 切回本地，并保证本地有种子数据，避免页面空白 */
