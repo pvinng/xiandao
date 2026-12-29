@@ -24,9 +24,13 @@ export const dataStatus = reactive({
 let current = local
 let cloud = null
 
-// 只有原来绑定 WorkBuddy 云服务的站点才走云端；
-// 其他托管域名（如 GitHub Pages / doubao.link）跨域访问云端必然失败，直接用本机演示数据，避免启动时等待超时。
-const cloudAllowed = window.location.hostname.endsWith('.workbuddy.host')
+// 原来绑定 WorkBuddy 云服务的站点直接走云端；
+// 其他域名只有在构建时配置了 VITE_CLOUD_ENDPOINT（中转服务地址）才走云端，
+// 否则跨域访问必然失败，直接用本机演示数据，避免启动时等待超时。
+const cloudAllowed =
+  window.location.hostname.endsWith('.workbuddy.host') ||
+  window.location.hostname.endsWith('.pages.dev') ||
+  Boolean(import.meta.env.VITE_CLOUD_ENDPOINT)
 
 if (cloudAllowed) {
   try {

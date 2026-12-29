@@ -5,8 +5,15 @@
 //   publishableKey  只标识「哪个应用」，本身不带任何权限，真正的权限由数据库 RLS 与函数控制
 // 不要把任何长期密钥写进这里。
 
+const runtimeEndpoint =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev')
+    ? `${window.location.origin}/api/cloud`
+    : 'https://xiandao-campus-groupbuy.app.workbuddy.host'
+
 export const cloudPublicConfig = {
-  endpoint: 'https://xiandao-campus-groupbuy.app.workbuddy.host',
+  // 部署到 GitHub Pages 时通过 VITE_CLOUD_ENDPOINT 指向中转服务；
+  // 部署到 Cloudflare Pages 时自动使用同域名下的 /api/cloud
+  endpoint: import.meta.env.VITE_CLOUD_ENDPOINT || runtimeEndpoint,
   oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
   publishableKey: 'wbpk_4B3UYpG8LNMkpAdc1jMsPl_5YSIteaFw56ijqeE93Ns7ptx0D642Vi7'
 }
