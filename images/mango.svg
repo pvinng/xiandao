@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="芒果">
+  <rect width="160" height="160" fill="#fff6e0"/>
+  <path d="M52 54c18-18 48-14 58 8 10 24-6 54-32 56-22 2-38-14-38-34 0-12 4-22 12-30z" fill="#f2a51e"/>
+  <path d="M62 60c12-10 30-10 40 0" stroke="#f8c96b" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M52 54c-6-6-6-14-2-20" stroke="#7a4a2a" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M46 34c10-4 18-1 20 5-8 4-16 3-20-5z" fill="#4f9a4a"/>
+</svg>
