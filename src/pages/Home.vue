@@ -17,6 +17,8 @@ import {
 import EmptyState from '../components/EmptyState.vue'
 import ProductCard from '../components/ProductCard.vue'
 import { repository } from '../data'
+
+const cloudMode = repository.source === 'cloud'
 import { useUser } from '../composables/useUser'
 import { useToast } from '../composables/useToast'
 import { countdown, formatDateTime, resolveImage } from '../utils/format'
@@ -227,6 +229,10 @@ async function submitJoin() {
 
 async function submitCreate() {
   createError.value = ''
+  if (cloudMode) {
+    createError.value = '当前已连接云端，统一使用团长开的团；发起新拼团暂未开放。'
+    return
+  }
   if (!createName.value.trim()) {
     createError.value = '请填写发起人称呼'
     return
@@ -527,7 +533,7 @@ onUnmounted(() => {
     </button>
   </div>
 
-  <p class="lg:hidden mx-3 mt-2 text-[11px] leading-4 text-gray-400">
+  <p v-if="!cloudMode" class="lg:hidden mx-3 mt-2 text-[11px] leading-4 text-gray-400">
     演示数据：商品与价格均为示例，下单时请勿填写真实姓名和手机号。
   </p>
 
@@ -685,7 +691,12 @@ onUnmounted(() => {
         <div>
           <h3 class="text-[18px] font-bold text-[#173D2B]">发起新拼团</h3>
           <p class="mt-1 text-[12px] leading-5 text-[#7A837C]">
-            发起后会生成一个新口令，把口令发给同学，他们加入后订单会归到这个团。
+            <template v-if="cloudMode">
+              当前已连接云端，统一使用团长开的团；可先用首页口令加入现有拼团，发起新团暂未开放。
+            </template>
+            <template v-else>
+              发起后会生成一个新口令，把口令发给同学，他们加入后订单会归到这个团。
+            </template>
           </p>
         </div>
         <button
@@ -738,9 +749,9 @@ onUnmounted(() => {
           <button
             type="submit"
             class="flex-1 py-2.5 rounded-[14px] bg-[#E8662A] text-white text-[13px] font-medium disabled:opacity-60"
-            :disabled="createLoading"
+            :disabled="createLoading || cloudMode"
           >
-            {{ createLoading ? '生成中…' : '生成口令并发起' }}
+            {{ cloudMode ? '云端版暂未开放' : createLoading ? '生成中…' : '生成口令并发起' }}
           </button>
         </div>
       </form>
