@@ -74,5 +74,17 @@ export function useCart() {
     state.items.splice(0, state.items.length)
   }
 
-  return { items: state.items, count, totalAmount, add, setQty, remove, clear }
+  /** 用最新商品数据刷新购物车里的名称、规格、价格和图片（团长改价后及时生效） */
+  function syncFromProducts(productMap) {
+    for (const it of state.items) {
+      const p = productMap?.[it.productId]
+      if (!p) continue
+      if (it.name !== p.name) it.name = p.name
+      if (it.unit !== p.unit) it.unit = p.unit
+      if (it.price !== p.price) it.price = p.price
+      if (it.image !== p.image) it.image = p.image
+    }
+  }
+
+  return { items: state.items, count, totalAmount, add, setQty, remove, clear, syncFromProducts }
 }

@@ -14,7 +14,7 @@ import { makeIdemKey } from '../utils/id'
 import { formatDateTime } from '../utils/format'
 
 const router = useRouter()
-const { items, count, totalAmount, clear } = useCart()
+const { items, count, totalAmount, clear, syncFromProducts } = useCart()
 const { buyer, saveBuyer } = useUser()
 const { show } = useToast()
 
@@ -66,6 +66,12 @@ async function load() {
     batch.value = await repository.getBatch()
   } catch {
     batch.value = null
+  }
+  try {
+    const list = await repository.listProducts({ includeOffShelf: true })
+    syncFromProducts(Object.fromEntries(list.map((p) => [p.id, p])))
+  } catch {
+    // 价格同步失败时保留购物车原价，提交订单时仍会以云端最新价格为准
   }
 }
 

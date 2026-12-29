@@ -13,7 +13,7 @@ import { repository } from '../data'
 import { resolveImage } from '../utils/format'
 
 const router = useRouter()
-const { items, count, totalAmount, setQty, remove, clear } = useCart()
+const { items, count, totalAmount, setQty, remove, clear, syncFromProducts } = useCart()
 const { show } = useToast()
 
 const loading = ref(true)
@@ -28,7 +28,9 @@ async function load() {
       repository.listProducts({ includeOffShelf: true }),
       repository.getBatch()
     ])
-    productMap.value = Object.fromEntries(products.map((p) => [p.id, p]))
+    const map = Object.fromEntries(products.map((p) => [p.id, p]))
+    productMap.value = map
+    syncFromProducts(map)
     closed.value = !batch || batch.status !== 'open' || Date.now() >= batch.cutoffAt
   } catch (err) {
     show(err.message || '加载失败，请刷新重试', 'error')

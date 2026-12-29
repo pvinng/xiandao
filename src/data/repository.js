@@ -22,7 +22,8 @@ import {
   canTransition,
   validateBuyer,
   validateProduct,
-  validateStock
+  validateStock,
+  validatePrice
 } from './models'
 import { makeOrderNo } from '../utils/id'
 
@@ -187,6 +188,20 @@ export function createRepository(adapter) {
       const product = await adapter.readOne(PRODUCTS, id)
       if (!product) throw new Error('商品不存在')
       return adapter.upsert(PRODUCTS, { ...product, stock })
+    },
+
+    /**
+     * 团长改价格：必须是 1–999999 的整数（单位：分）。
+     * 云端走 set_product_price 函数，不开放匿名直接 UPDATE 表。
+     * 已提交订单里的商品名称与价格是下单时的快照，不受影响。
+     */
+    async setProductPrice(id, price) {
+      if (!id) throw new Error('缺少商品 ID')
+      const error = validatePrice(price)
+      if (error) throw new Error(error)
+      const product = await adapter.readOne(PRODUCTS, id)
+      if (!product) throw new Error('商品不存在')
+      return adapter.upsert(PRODUCTS, { ...product, price })
     },
 
     /**

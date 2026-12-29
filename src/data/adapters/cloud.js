@@ -3,10 +3,10 @@
 // 权限收敛（演示阶段）：
 //   products / batches  匿名只读
 //   orders              匿名可读、可新增；不允许删除
-//   库存与上下架         平台禁止匿名 UPDATE，只能走数据库函数
-//                       set_product_stock / set_product_on_sale
+//   库存、价格与上下架    平台禁止匿名 UPDATE，只能走数据库函数
+//                       set_product_stock / set_product_price / set_product_on_sale
 //   订单状态            set_order_status
-// 因此本适配器把「改库存」「上下架」「改状态」翻译成函数调用，
+// 因此本适配器把「改库存」「改价格」「上下架」「改状态」翻译成函数调用，
 // repository.js 与页面代码都不用改。
 
 import { createWorkBuddyCloud } from '@tencent-ai/workbuddy-cloud-sdk'
@@ -134,9 +134,9 @@ export function createCloudAdapter(config = cloudPublicConfig) {
   }
 
   /**
-   * 商品：演示阶段只允许改库存与上下架，且都走数据库函数，
+   * 商品：演示阶段只允许改库存、价格与上下架，且都走数据库函数，
    * 不开放匿名直接 UPDATE 表。新增、删除一律拒绝（商品由后台初始化）。
-   * 只在字段确实变化时才调用对应函数，下单扣库存不会误触上下架。
+   * 只在字段确实变化时才调用对应函数，下单扣库存不会误触价格或上下架。
    */
   async function updateProduct(product) {
     const existing = await selectOne(PRODUCTS, product.id)
@@ -151,6 +151,16 @@ export function createCloudAdapter(config = cloudPublicConfig) {
       })
       if (error) throw wrapError(error, '库存更新失败')
       next = { ...next, stock: typeof data === 'number' ? data : Number(product.stock) }
+    }
+
+    if (Number(product.price) !== existing.price) {
+      const nextPrice = Number(product.price)
+      const { data, error } = await db.rpc('set_product_price', {
+        p_id: product.id,
+        p_price: nextPrice
+      })
+      if (error) throw wrapError(error, '价格更新失败')
+      next = { ...next, price: typeof data === 'number' ? data : nextPrice }
     }
 
     if (product.onSale !== existing.onSale) {

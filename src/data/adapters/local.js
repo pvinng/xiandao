@@ -49,11 +49,30 @@ export function createLocalAdapter() {
   return {
     name: 'local',
 
-    /** 仅在数据库不存在时写入种子数据；已有数据一律保留 */
+    /**
+     * 首次访问写入种子数据；旧版本本地数据只补齐新增商品，
+     * 不改动已有商品的库存、价格、上下架状态和订单。
+     */
     async ensureSeed(seedFactory) {
-      if (readDb()) return false
-      writeDb(seedFactory())
-      return true
+      const seed = seedFactory()
+      const existing = readDb()
+      if (!existing) {
+        writeDb(seed)
+        return true
+      }
+      if ((Number(existing.version) || 1) < seed.version) {
+        const products = Array.isArray(existing.products) ? existing.products : []
+        const ids = new Set(products.map((p) => p.id))
+        const batch = (existing.batches || []).find((b) => b.status === 'open') || (existing.batches || [])[0]
+        const missing = seed.products
+          .filter((p) => !ids.has(p.id))
+          .map((p) => ({ ...p, batchId: batch ? batch.id : p.batchId }))
+        existing.products = [...products, ...missing]
+        existing.version = seed.version
+        writeDb(existing)
+        return true
+      }
+      return false
     },
 
     async readAll(collection) {

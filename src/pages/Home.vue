@@ -28,7 +28,8 @@ const CATEGORIES = [
   { key: 'apple-pear', label: '苹果梨' },
   { key: 'tropical', label: '热带水果' },
   { key: 'citrus', label: '柑橘类' },
-  { key: 'berry', label: '浆果类' }
+  { key: 'berry', label: '浆果类' },
+  { key: 'melon', label: '瓜果类' }
 ]
 
 const CATEGORY_OF = {
@@ -37,7 +38,11 @@ const CATEGORY_OF = {
   'p-grape': 'berry',
   'p-mango': 'tropical',
   'p-orange': 'citrus',
-  'p-strawberry': 'berry'
+  'p-strawberry': 'berry',
+  'p-kiwi': 'berry',
+  'p-pitaya': 'tropical',
+  'p-pomelo': 'citrus',
+  'p-watermelon': 'melon'
 }
 
 const route = useRoute()

@@ -105,11 +105,59 @@ export function buildSeed(now = Date.now()) {
       onSale: true,
       batchId,
       intro: '核薄肉厚、纤维少，熟透后甜度高。'
+    },
+    {
+      id: 'p-kiwi',
+      name: '翠香猕猴桃',
+      unit: '4 斤装',
+      price: 3690,
+      origin: '陕西周至',
+      image: 'images/fruits/kiwi.jpg',
+      stock: 24,
+      onSale: true,
+      batchId,
+      intro: '果肉细腻、酸甜多汁，放软后更甜。整箱 4 斤，约 24 枚。'
+    },
+    {
+      id: 'p-pitaya',
+      name: '红心火龙果',
+      unit: '5 斤装',
+      price: 3280,
+      origin: '广西南宁',
+      image: 'images/fruits/pitaya.jpg',
+      stock: 22,
+      onSale: true,
+      batchId,
+      intro: '果肉清甜、籽粒细脆，红心品种甜度更高。整箱 5 斤，约 5-6 个。'
+    },
+    {
+      id: 'p-pomelo',
+      name: '红心蜜柚',
+      unit: '2 个装',
+      price: 2580,
+      origin: '福建平和',
+      image: 'images/fruits/pomelo.jpg',
+      stock: 16,
+      onSale: true,
+      batchId,
+      intro: '果粒饱满、清甜微酸，剥开就能吃。一袋 2 个，单果约 2.5 斤。'
+    },
+    {
+      id: 'p-watermelon',
+      name: '麒麟西瓜',
+      unit: '7 斤装',
+      price: 2290,
+      origin: '海南文昌',
+      image: 'images/fruits/watermelon.jpg',
+      stock: 14,
+      onSale: true,
+      batchId,
+      intro: '皮薄沙瓤、汁水足，冰镇一下更解暑。整颗约 7 斤，宿舍分着吃刚好。'
     }
   ]
 
   return {
-    version: 1,
+    version: 2,
     seededAt: now,
     batches: [batch],
     products,

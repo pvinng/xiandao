@@ -19,7 +19,7 @@ import {
 } from '../utils/summary'
 import { formatDateTime, yuan, resolveImage } from '../utils/format'
 import { copyToClipboard } from '../utils/clipboard'
-import { STOCK_MAX, STOCK_MIN } from '../data/models'
+import { STOCK_MAX, STOCK_MIN, PRICE_MAX, PRICE_MIN } from '../data/models'
 
 const router = useRouter()
 const { logoutLeader } = useUser()
@@ -60,9 +60,10 @@ const showPreview = ref(false)
 const copyModal = ref(false)
 const copyArea = ref(null)
 
-// 商品管理（团长）：库存草稿与操作中的商品 ID
+// 商品管理（团长）：价格、库存草稿与操作中的商品 ID
 const products = ref([])
 const stockDraft = reactive({})
+const priceDraft = reactive({})
 const productBusy = ref('')
 
 async function load(silent = false) {
@@ -200,18 +201,30 @@ function logout() {
   router.replace('/')
 }
 
-/** 商品管理：读取全部商品（含已下架），并把库存草稿重置为当前值 */
+/** 商品管理：读取全部商品（含已下架），并把价格、库存草稿重置为当前值 */
 async function loadProducts() {
   try {
     const list = await repository.listProducts({ includeOffShelf: true })
     products.value = list
     Object.keys(stockDraft).forEach((key) => delete stockDraft[key])
+    Object.keys(priceDraft).forEach((key) => delete priceDraft[key])
     list.forEach((p) => {
       stockDraft[p.id] = String(p.stock)
+      priceDraft[p.id] = yuan(p.price)
     })
   } catch (err) {
     show(err.message || '商品加载失败', 'error')
   }
+}
+
+/** 把输入框里的售价（元）解析成整数分；不合法返回 null */
+function parsePrice(value) {
+  const text = String(value ?? '').trim()
+  if (!/^\d{1,4}(\.\d{1,2})?$/.test(text)) return null
+  const [whole, dec = ''] = text.split('.')
+  const cents = Number(whole) * 100 + Number((dec + '00').slice(0, 2))
+  if (cents < PRICE_MIN || cents > PRICE_MAX) return null
+  return cents
 }
 
 /** 把输入框内容解析成合法库存；不合法返回 null */
@@ -231,26 +244,38 @@ function stepStock(product, delta) {
   stockDraft[product.id] = String(next)
 }
 
-async function saveStock(product) {
+async function saveProduct(product) {
   if (productBusy.value) return
-  const value = parseStock(stockDraft[product.id])
-  if (value === null) {
+  const nextStock = parseStock(stockDraft[product.id])
+  if (nextStock === null) {
     show(`库存必须是 ${STOCK_MIN}–${STOCK_MAX} 之间的整数`, 'error')
     stockDraft[product.id] = String(product.stock)
     return
   }
-  if (value === product.stock) {
-    show('库存没有变化', 'info')
+  const nextPrice = parsePrice(priceDraft[product.id])
+  if (nextPrice === null) {
+    show('售价必须在 ¥0.01–¥9999.99 之间，最多两位小数', 'error')
+    priceDraft[product.id] = yuan(product.price)
+    return
+  }
+  const priceChanged = nextPrice !== product.price
+  const stockChanged = nextStock !== product.stock
+  if (!priceChanged && !stockChanged) {
+    show('价格和库存没有变化', 'info')
     return
   }
   productBusy.value = product.id
   try {
-    await repository.setProductStock(product.id, value)
+    if (priceChanged) await repository.setProductPrice(product.id, nextPrice)
+    if (stockChanged) await repository.setProductStock(product.id, nextStock)
     await loadProducts()
-    show(`「${product.name}」库存已改为 ${value}`, 'success')
+    const parts = []
+    if (priceChanged) parts.push(`售价 ¥${yuan(nextPrice)}`)
+    if (stockChanged) parts.push(`库存 ${nextStock} 份`)
+    show(`「${product.name}」已更新：${parts.join('、')}`, 'success')
   } catch (err) {
-    show(err.message || '库存更新失败', 'error')
-    stockDraft[product.id] = String(product.stock)
+    show(err.message || '商品更新失败，请重试', 'error')
+    await loadProducts()
   } finally {
     productBusy.value = ''
   }
@@ -663,68 +688,86 @@ onMounted(() => {
                     </span>
                   </div>
                   <p class="mt-0.5 text-[11px] text-[#8B978E] truncate">{{ p.origin }} · {{ p.unit }}</p>
-                  <div class="mt-1">
-                    <PriceTag :value="p.price" />
-                  </div>
+                  <p class="mt-1 text-[11px] text-[#8B978E]">当前售价 <span class="font-semibold text-[#E8662A]">¥{{ yuan(p.price) }}</span></p>
                 </div>
               </div>
 
-              <div class="mt-4 pt-4 border-t border-[#143B2A]/8 flex flex-wrap items-center justify-between gap-2.5">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[11.5px] text-[#7B877F] mr-0.5">库存</span>
-                  <button
-                    type="button"
-                    class="w-8 h-8 rounded-full bg-white border border-[#143B2A]/12 flex items-center justify-center text-[#143B2A] disabled:opacity-40"
-                    aria-label="减少库存"
-                    :disabled="productBusy === p.id"
-                    @click="stepStock(p, -1)"
-                  >
-                    <Minus :size="13" />
-                  </button>
-                  <input
-                    v-model="stockDraft[p.id]"
-                    type="text"
-                    inputmode="numeric"
-                    maxlength="4"
-                    class="w-14 h-8 px-1.5 rounded-full border border-[#143B2A]/14 bg-white text-center text-[13px] font-semibold tabular-nums text-[#143B2A] outline-none focus:border-[#1F8A5B]"
-                    :aria-label="`${p.name} 库存`"
-                  />
-                  <button
-                    type="button"
-                    class="w-8 h-8 rounded-full bg-white border border-[#143B2A]/12 flex items-center justify-center text-[#143B2A] disabled:opacity-40"
-                    aria-label="增加库存"
-                    :disabled="productBusy === p.id"
-                    @click="stepStock(p, 1)"
-                  >
-                    <Plus :size="13" />
-                  </button>
+              <div class="mt-4 pt-3 border-t border-[#143B2A]/8 space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                  <label class="text-[11.5px] text-[#7B877F]" :for="`price-${p.id}`">售价</label>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[13px] font-semibold text-[#E8662A]">¥</span>
+                    <input
+                      :id="`price-${p.id}`"
+                      v-model="priceDraft[p.id]"
+                      type="text"
+                      inputmode="decimal"
+                      maxlength="7"
+                      class="w-[86px] h-8 px-2.5 rounded-full border border-[#143B2A]/14 bg-white text-right text-[13px] font-semibold tabular-nums text-[#143B2A] outline-none focus:border-[#1F8A5B] disabled:opacity-50"
+                      :disabled="productBusy === p.id"
+                      :aria-label="`${p.name} 售价（元）`"
+                    />
+                    <span class="text-[10.5px] text-[#8B978E]">元</span>
+                  </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                  <button
-                    type="button"
-                    class="h-9 px-4 rounded-full bg-[#1F8A5B] text-white text-[12px] font-medium hover:bg-[#17744C] disabled:opacity-50"
-                    :disabled="productBusy === p.id"
-                    @click="saveStock(p)"
-                  >
-                    保存库存
-                  </button>
-                  <button
-                    type="button"
-                    class="h-9 px-4 rounded-full border text-[12px] font-medium disabled:opacity-50"
-                    :class="p.onSale ? 'border-[#E3B7AE] bg-[#FFF8F6] text-[#B44A3A]' : 'border-[#1F8A5B]/40 bg-[#F1F7F3] text-[#1F8A5B]'"
-                    :disabled="productBusy === p.id"
-                    @click="toggleOnSale(p)"
-                  >
-                    {{ p.onSale ? '下架' : '上架' }}
-                  </button>
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[11.5px] text-[#7B877F] mr-0.5">库存</span>
+                    <button
+                      type="button"
+                      class="w-8 h-8 rounded-full bg-white border border-[#143B2A]/12 flex items-center justify-center text-[#143B2A] disabled:opacity-40"
+                      :aria-label="`减少 ${p.name} 库存`"
+                      :disabled="productBusy === p.id"
+                      @click="stepStock(p, -1)"
+                    >
+                      <Minus :size="13" />
+                    </button>
+                    <input
+                      v-model="stockDraft[p.id]"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="4"
+                      class="w-14 h-8 px-1.5 rounded-full border border-[#143B2A]/14 bg-white text-center text-[13px] font-semibold tabular-nums text-[#143B2A] outline-none focus:border-[#1F8A5B]"
+                      :aria-label="`${p.name} 库存`"
+                    />
+                    <button
+                      type="button"
+                      class="w-8 h-8 rounded-full bg-white border border-[#143B2A]/12 flex items-center justify-center text-[#143B2A] disabled:opacity-40"
+                      :aria-label="`增加 ${p.name} 库存`"
+                      :disabled="productBusy === p.id"
+                      @click="stepStock(p, 1)"
+                    >
+                      <Plus :size="13" />
+                    </button>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      class="h-9 px-4 rounded-full bg-[#1F8A5B] text-white text-[12px] font-medium hover:bg-[#17744C] disabled:opacity-50"
+                      :disabled="productBusy === p.id"
+                      @click="saveProduct(p)"
+                    >
+                      保存修改
+                    </button>
+                    <button
+                      type="button"
+                      class="h-9 px-4 rounded-full border text-[12px] font-medium disabled:opacity-50"
+                      :class="p.onSale ? 'border-[#E3B7AE] bg-[#FFF8F6] text-[#B44A3A]' : 'border-[#1F8A5B]/40 bg-[#F1F7F3] text-[#1F8A5B]'"
+                      :disabled="productBusy === p.id"
+                      @click="toggleOnSale(p)"
+                    >
+                      {{ p.onSale ? '下架' : '上架' }}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
           <p class="px-1 text-[10.5px] leading-5 text-[#8B978E]">
-            库存必须是 0–9999 的整数。下架后首页不再显示该商品；历史订单里的商品名称与价格是下单时的快照，不受影响。
+            售价支持 ¥0.01–¥9999.99（最多两位小数），库存必须是 0–9999 的整数。修改后立即生效；历史订单里的商品名称与价格是下单时的快照，不受影响。下架后首页不再显示该商品。
           </p>
         </div>
       </template>

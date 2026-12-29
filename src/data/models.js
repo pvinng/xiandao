@@ -121,12 +121,26 @@ export function validateBuyerField(field, value) {
   return null
 }
 
+/** 价格取值范围（团长端可改，单位：分） */
+export const PRICE_MIN = 1
+export const PRICE_MAX = 999999
+
+/** 价格校验：必须是 1–999999 的整数（即 ¥0.01–¥9999.99），通过返回 null */
+export function validatePrice(price) {
+  if (!Number.isInteger(price)) return '价格必须是整数（单位：分）'
+  if (price < PRICE_MIN || price > PRICE_MAX) {
+    return `价格必须在 ¥${(PRICE_MIN / 100).toFixed(2)}–¥${(PRICE_MAX / 100).toFixed(2)} 之间`
+  }
+  return null
+}
+
 /** 商品校验，返回错误文案；通过返回 null */
 export function validateProduct(product) {
   if (!product || !product.id) return '缺少商品 ID'
   if (!product.name || !String(product.name).trim()) return '请填写商品名称'
   if (!product.unit || !String(product.unit).trim()) return '请填写规格'
-  if (!Number.isInteger(product.price) || product.price <= 0) return '价格必须是大于 0 的整数（单位：分）'
+  const priceError = validatePrice(product.price)
+  if (priceError) return priceError
   if (!Number.isInteger(product.stock) || product.stock < 0) return '库存必须是不小于 0 的整数'
   return null
 }

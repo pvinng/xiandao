@@ -13,7 +13,11 @@ const BADGES = {
   'p-grape': '宿舍分享',
   'p-mango': '热带风味',
   'p-orange': '课间补给',
-  'p-strawberry': '限量'
+  'p-strawberry': '限量',
+  'p-kiwi': '维C满满',
+  'p-pitaya': '红心爆汁',
+  'p-pomelo': '清甜解腻',
+  'p-watermelon': '冰镇更爽'
 }
 
 const props = defineProps({
