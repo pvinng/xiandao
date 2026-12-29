@@ -32,19 +32,128 @@ function byCutoffDesc(a, b) {
   return (b.cutoffAt || 0) - (a.cutoffAt || 0)
 }
 
+const ACTIVE_GROUP_KEY = 'xiandao:activeGroup:v1'
+const GROUP_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+function readActiveGroupId() {
+  try {
+    return localStorage.getItem(ACTIVE_GROUP_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+function writeActiveGroupId(id) {
+  try {
+    if (id) localStorage.setItem(ACTIVE_GROUP_KEY, id)
+    else localStorage.removeItem(ACTIVE_GROUP_KEY)
+  } catch {
+    // 存储不可用时只影响刷新后的记忆
+  }
+}
+
+/** 给没有 code 的批次补一个稳定口令（如云端旧批次），不写回数据库 */
+function ensureBatchCode(batch) {
+  if (!batch) return null
+  if (batch.code) return batch
+  const digits = String(batch.id || '').replace(/[^0-9A-Za-z]/g, '')
+  return { ...batch, code: `XD${digits.slice(-4) || '0001'}`.toUpperCase() }
+}
+
+function makeGroupCode(existingCodes) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    let code = ''
+    for (let i = 0; i < 6; i += 1) {
+      code += GROUP_CODE_ALPHABET[Math.floor(Math.random() * GROUP_CODE_ALPHABET.length)]
+    }
+    if (!existingCodes.has(code)) return code
+  }
+  return `XD${Date.now().toString(36).slice(-4).toUpperCase()}`
+}
+
+function dateTag(ts) {
+  const d = new Date(ts)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
+}
+
 export function createRepository(adapter) {
-  /** 当前开团批次：优先取状态为 open 的最新批次，否则取最新一条 */
+  /** 当前开团批次：优先取当前选中的拼团，其次取状态为 open 的最新批次 */
   async function resolveBatch(id) {
-    if (id) return adapter.readOne(BATCHES, id)
+    if (id) {
+      const found = await adapter.readOne(BATCHES, id)
+      return ensureBatchCode(found)
+    }
+
+    const activeId = readActiveGroupId()
+    if (activeId) {
+      const active = await adapter.readOne(BATCHES, activeId)
+      if (active) return ensureBatchCode(active)
+      writeActiveGroupId('')
+    }
+
     const list = await adapter.readAll(BATCHES)
     if (!list.length) return null
     const open = list.filter((b) => b.status === BATCH_STATUS.OPEN).sort(byCutoffDesc)
-    return open[0] || list.slice().sort(byCutoffDesc)[0]
+    return ensureBatchCode(open[0] || list.slice().sort(byCutoffDesc)[0])
   }
 
   return {
     /** 当前使用的数据源名称，页面可用于显示「本地演示数据」等提示 */
     source: adapter.name,
+
+    /** 所有拼团批次（含口令） */
+    async listGroups() {
+      const list = await adapter.readAll(BATCHES)
+      return list.map(ensureBatchCode).sort(byCutoffDesc)
+    },
+
+    /** 按拼团口令查找并切换当前拼团；找不到返回 null */
+    async joinGroupByCode(code) {
+      const text = String(code || '').trim().toUpperCase()
+      if (!text) return null
+      const list = await adapter.readAll(BATCHES)
+      const found = list.map(ensureBatchCode).find((b) => String(b.code).toUpperCase() === text)
+      if (!found) return null
+      writeActiveGroupId(found.id)
+      return found
+    },
+
+    /** 发起新拼团：生成唯一口令并切换到这个团（本地演示数据可用） */
+    async createGroup({ ownerName = '', title = '' } = {}) {
+      if (adapter.name === 'cloud') {
+        throw new Error('当前云端版暂不支持发起新拼团，请等团长开团')
+      }
+      const list = await adapter.readAll(BATCHES)
+      if (!list.length) throw new Error('当前没有可用的开团批次')
+      const base = list.filter((b) => b.status === BATCH_STATUS.OPEN).sort(byCutoffDesc)[0] || list.slice().sort(byCutoffDesc)[0]
+      const now = Date.now()
+      const cutoffAt = base.cutoffAt > now ? base.cutoffAt : now + 6 * 60 * 60 * 1000
+      const pickupAt = base.pickupAt > cutoffAt ? base.pickupAt : cutoffAt + 16 * 60 * 60 * 1000
+      const existingCodes = new Set(list.map(ensureBatchCode).map((b) => b.code))
+      const code = makeGroupCode(existingCodes)
+      const name = String(ownerName || '').trim() || '同学'
+      const group = {
+        id: `b-${dateTag(now)}-${code}`,
+        code,
+        title: String(title || '').trim() || `${name}的拼团 · 晚间自提`,
+        cutoffAt,
+        pickupAt,
+        pickupPlace: base.pickupPlace || '东区宿舍楼下自提点',
+        status: BATCH_STATUS.OPEN,
+        ownerName: name,
+        createdAt: now
+      }
+      await adapter.upsert(BATCHES, group)
+      writeActiveGroupId(group.id)
+      return ensureBatchCode(group)
+    },
+
+    /** 退出当前拼团，回到默认开团批次 */
+    async resetGroup() {
+      writeActiveGroupId('')
+      return resolveBatch()
+    },
 
     /** 上架商品列表，默认只返回在售商品 */
     async listProducts({ includeOffShelf = false, batchId } = {}) {
@@ -183,11 +292,12 @@ export function createRepository(adapter) {
       return adapter.upsert(ORDERS, order)
     },
 
-    /** 订单列表；传 buyerPhone 只返回该同学自己的订单，不传返回全部（团长用） */
-    async listOrders({ buyerPhone } = {}) {
+    /** 订单列表；传 buyerPhone 只返回该同学自己的订单，传 batchId 按拼团筛选 */
+    async listOrders({ buyerPhone, batchId } = {}) {
       const list = await adapter.readAll(ORDERS)
       return list
         .filter((o) => (buyerPhone ? o.buyerPhone === buyerPhone : true))
+        .filter((o) => (batchId ? o.batchId === batchId : true))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
     },
 

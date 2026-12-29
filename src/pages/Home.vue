@@ -1,11 +1,24 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Lock, X, ShieldAlert, Clock, MapPin, ArrowRight } from '@lucide/vue'
+import {
+  Lock,
+  X,
+  ShieldAlert,
+  Clock,
+  MapPin,
+  ArrowRight,
+  Copy,
+  Check,
+  Users,
+  Plus,
+  User
+} from '@lucide/vue'
 import EmptyState from '../components/EmptyState.vue'
 import ProductCard from '../components/ProductCard.vue'
 import { repository } from '../data'
 import { useUser } from '../composables/useUser'
+import { useToast } from '../composables/useToast'
 import { countdown, formatDateTime, resolveImage } from '../utils/format'
 
 const CATEGORIES = [
@@ -27,15 +40,28 @@ const CATEGORY_OF = {
 
 const route = useRoute()
 const router = useRouter()
-const { isLeader } = useUser()
+const { isLeader, isStudent, student } = useUser()
+const { show } = useToast()
 
 const loading = ref(true)
 const errorMsg = ref('')
 const products = ref([])
 const batch = ref(null)
+const groups = ref([])
 const now = ref(Date.now())
 const activeCategory = ref('all')
 let timer = null
+
+const copied = ref(false)
+const showJoin = ref(false)
+const joinCode = ref('')
+const joinError = ref('')
+const joinLoading = ref(false)
+const showCreate = ref(false)
+const createName = ref('')
+const createTitle = ref('')
+const createError = ref('')
+const createLoading = ref(false)
 
 // 被守卫拦回首页时，路由带上 needLeader=1，这里给出明确提示
 const blocked = computed(() => route.query.needLeader === '1')
@@ -103,18 +129,136 @@ const noticeText = computed(() => {
   } 自提，请按订单号核对取货。`
 })
 
+const shareUrl = computed(() => {
+  if (!batch.value?.code) return ''
+  return `${window.location.origin}${window.location.pathname}${router.resolve({
+    path: '/',
+    query: { group: batch.value.code }
+  }).href}`
+})
+
 async function load() {
   loading.value = true
   errorMsg.value = ''
   try {
-    const current = await repository.getBatch()
+    const [current, allGroups, list] = await Promise.all([
+      repository.getBatch(),
+      repository.listGroups(),
+      repository.listProducts({})
+    ])
     batch.value = current
-    products.value = await repository.listProducts(current ? { batchId: current.id } : {})
+    groups.value = allGroups
+    // 商品池为全店共用：发起新拼团后也能看到全部上架水果
+    products.value = list
   } catch (err) {
     errorMsg.value = err.message || '加载失败，请重试'
   } finally {
     loading.value = false
   }
+}
+
+async function copyText(text, okMessage = '已复制') {
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const input = document.createElement('textarea')
+    input.value = text
+    input.style.position = 'fixed'
+    input.style.opacity = '0'
+    document.body.appendChild(input)
+    input.select()
+    try {
+      document.execCommand('copy')
+    } finally {
+      document.body.removeChild(input)
+    }
+  }
+  copied.value = true
+  show(okMessage, 'success', 1400)
+  setTimeout(() => {
+    copied.value = false
+  }, 1600)
+}
+
+async function selectGroup(group) {
+  if (!group || group.id === batch.value?.id) return
+  await repository.joinGroupByCode(group.code)
+  await load()
+  show(`已切换到「${group.title}」`, 'success', 1400)
+}
+
+function openJoin() {
+  joinCode.value = ''
+  joinError.value = ''
+  showJoin.value = true
+}
+
+function openCreate() {
+  createError.value = ''
+  if (!createName.value && student.value?.name) createName.value = student.value.name
+  showCreate.value = true
+}
+
+async function submitJoin() {
+  joinError.value = ''
+  const code = joinCode.value.trim()
+  if (!code) {
+    joinError.value = '请输入拼团口令'
+    return
+  }
+  joinLoading.value = true
+  try {
+    const found = await repository.joinGroupByCode(code)
+    if (!found) {
+      joinError.value = '没有找到这个口令对应的拼团，请核对后重试'
+      return
+    }
+    showJoin.value = false
+    joinCode.value = ''
+    await load()
+    show(`已加入「${found.title}」`, 'success', 1800)
+  } catch (err) {
+    joinError.value = err.message || '加入失败，请重试'
+  } finally {
+    joinLoading.value = false
+  }
+}
+
+async function submitCreate() {
+  createError.value = ''
+  if (!createName.value.trim()) {
+    createError.value = '请填写发起人称呼'
+    return
+  }
+  createLoading.value = true
+  try {
+    const group = await repository.createGroup({
+      ownerName: createName.value,
+      title: createTitle.value
+    })
+    showCreate.value = false
+    createTitle.value = ''
+    await load()
+    show(`新拼团已发起，口令 ${group.code}`, 'success', 2200)
+  } catch (err) {
+    createError.value = err.message || '发起失败，请重试'
+  } finally {
+    createLoading.value = false
+  }
+}
+
+async function init() {
+  const groupCode = typeof route.query.group === 'string' ? route.query.group.trim() : ''
+  if (groupCode) {
+    const joined = await repository.joinGroupByCode(groupCode)
+    if (joined) show(`已通过口令加入「${joined.title}」`, 'success', 2200)
+    else show('拼团口令无效，已展示当前拼团', 'error', 2000)
+    const query = { ...route.query }
+    delete query.group
+    router.replace({ path: '/', query })
+  }
+  await load()
 }
 
 function dismiss() {
@@ -136,7 +280,7 @@ function goLeader() {
 }
 
 onMounted(async () => {
-  load()
+  init()
   timer = setInterval(() => {
     now.value = Date.now()
   }, 1000)
@@ -190,6 +334,55 @@ onUnmounted(() => {
         <span>{{ formatDateTime(batch.pickupAt) }} 自提 · {{ batch.pickupPlace }}</span>
       </p>
     </div>
+
+    <div v-if="batch" class="mt-3 rounded-[16px] border border-white/15 bg-white/10 p-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[10px] text-[#BFD9C9]">当前拼团口令</p>
+          <p class="font-mono text-[20px] font-bold tracking-[0.16em] text-white">{{ batch.code }}</p>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 h-8 px-3 rounded-[10px] bg-white/95 text-[#173D2B] text-[12px] font-medium inline-flex items-center gap-1"
+          @click="copyText(batch.code, '拼团口令已复制')"
+        >
+          <Check v-if="copied" :size="13" />
+          <Copy v-else :size="13" />
+          <span>{{ copied ? '已复制' : '复制口令' }}</span>
+        </button>
+      </div>
+      <div class="mt-2 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          class="h-8 rounded-[10px] border border-white/30 text-white text-[12px] inline-flex items-center justify-center gap-1"
+          @click="openJoin"
+        >
+          <Users :size="13" />
+          <span>输入口令加入</span>
+        </button>
+        <button
+          type="button"
+          class="h-8 rounded-[10px] bg-[#E8662A] text-white text-[12px] font-medium inline-flex items-center justify-center gap-1"
+          @click="openCreate"
+        >
+          <Plus :size="13" />
+          <span>发起拼团</span>
+        </button>
+      </div>
+    </div>
+
+    <RouterLink
+      v-if="!isStudent"
+      to="/login"
+      class="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-[#BFD9C9]"
+    >
+      <User :size="13" />
+      <span>学生登录，下单可查订单进度</span>
+    </RouterLink>
+    <RouterLink v-else to="/orders" class="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-[#BFD9C9]">
+      <User :size="13" />
+      <span>{{ student.name }}，查看我的订单</span>
+    </RouterLink>
   </section>
 
   <!-- 电脑端首页：公告条 + 浅绿 hero 卡 -->
@@ -213,7 +406,43 @@ onUnmounted(() => {
           <p class="mt-4 max-w-[430px] text-[14px] leading-7 text-[#53635A]">
             真实水果、清楚价格、自主下单。不用翻群接龙，规格和价格写清楚，下单后到楼下自提点取货。
           </p>
-          <div class="mt-7 flex items-center gap-3">
+
+          <div v-if="batch" class="mt-5 flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-2 rounded-2xl border border-[#DCE8E1] bg-white/90 py-1.5 pl-3 pr-2">
+              <Users :size="16" class="text-[#1F8A5B] shrink-0" />
+              <div class="leading-tight">
+                <p class="text-[10px] text-[#7A837C]">当前拼团口令</p>
+                <p class="font-mono text-[17px] font-bold tracking-[0.16em] text-[#173D2B]">{{ batch.code }}</p>
+              </div>
+              <button
+                type="button"
+                class="ml-1 h-8 px-2.5 rounded-[10px] bg-[#E6F0EA] text-[#1F8A5B] text-[12px] font-medium inline-flex items-center gap-1 hover:bg-[#D8E8DE] transition-colors"
+                @click="copyText(batch.code, '拼团口令已复制')"
+              >
+                <Check v-if="copied" :size="13" />
+                <Copy v-else :size="13" />
+                <span>{{ copied ? '已复制' : '复制' }}</span>
+              </button>
+            </div>
+            <button
+              type="button"
+              class="h-[50px] px-4 rounded-2xl border border-[#C9DCCF] bg-white text-[13px] text-[#173D2B] hover:border-[#1F8A5B] transition-colors inline-flex items-center gap-1.5"
+              @click="openJoin"
+            >
+              <Users :size="15" class="text-[#1F8A5B]" />
+              <span>口令加入</span>
+            </button>
+            <button
+              type="button"
+              class="h-[50px] px-4 rounded-2xl bg-[#E8662A] text-white text-[13px] font-medium hover:bg-[#D65B22] transition-colors inline-flex items-center gap-1.5"
+              @click="openCreate"
+            >
+              <Plus :size="15" />
+              <span>发起拼团</span>
+            </button>
+          </div>
+
+          <div class="mt-6 flex items-center gap-3">
             <button
               type="button"
               class="inline-flex items-center gap-2 h-11 px-6 rounded-[14px] bg-[#173D2B] text-white text-[14px] font-medium hover:bg-[#1F8A5B] transition-colors"
@@ -257,6 +486,27 @@ onUnmounted(() => {
       </div>
     </div>
   </section>
+
+  <div
+    v-if="groups.length > 1"
+    class="mx-3 mt-2.5 lg:mx-0 lg:mt-3 flex flex-wrap items-center gap-2 text-[12px]"
+  >
+    <span class="text-[#7A837C]">切换拼团</span>
+    <button
+      v-for="group in groups"
+      :key="group.id"
+      type="button"
+      class="h-8 px-3 rounded-full border transition-colors max-w-full truncate"
+      :class="
+        batch && group.id === batch.id
+          ? 'bg-[#173D2B] border-[#173D2B] text-white'
+          : 'bg-white border-[#E5E0D6] text-[#5B665F] hover:border-[#1F8A5B]'
+      "
+      @click="selectGroup(group)"
+    >
+      {{ group.code }} · {{ group.title }}
+    </button>
+  </div>
 
   <div
     v-if="blocked"
@@ -355,6 +605,145 @@ onUnmounted(() => {
 
     <div v-else class="p-3 space-y-2.5 lg:p-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:space-y-0">
       <ProductCard v-for="product in filteredProducts" :key="product.id" :product="product" />
+    </div>
+  </div>
+
+  <!-- 输入口令加入拼团 -->
+  <div
+    v-if="showJoin"
+    class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center px-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="输入口令加入拼团"
+    @click.self="showJoin = false"
+  >
+    <div class="w-full max-w-[400px] rounded-[24px] bg-white p-5 shadow-xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#173D2B]">输入口令加入拼团</h3>
+          <p class="mt-1 text-[12px] leading-5 text-[#7A837C]">
+            填写同学分享的拼团口令，加入后下单会归到这个团。
+          </p>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 p-1 text-[#9AA39C] hover:text-[#173D2B]"
+          aria-label="关闭"
+          @click="showJoin = false"
+        >
+          <X :size="18" />
+        </button>
+      </div>
+
+      <form class="mt-4 space-y-3" @submit.prevent="submitJoin">
+        <div>
+          <label for="joinGroupCode" class="block text-[12px] text-[#7A837C]">拼团口令</label>
+          <input
+            id="joinGroupCode"
+            v-model="joinCode"
+            type="text"
+            maxlength="12"
+            autocomplete="off"
+            placeholder="例如 XD8888"
+            class="mt-1 w-full px-3 py-2.5 rounded-[12px] border text-[16px] font-mono tracking-[0.12em] uppercase outline-none focus:border-[#1F8A5B]"
+            :class="joinError ? 'border-red-400' : 'border-[#E7E1D5]'"
+            @input="joinCode = joinCode.toUpperCase(); joinError = ''"
+          />
+          <p v-if="joinError" class="mt-1.5 text-[12px] text-red-600" role="alert">{{ joinError }}</p>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button
+            type="button"
+            class="flex-1 py-2.5 rounded-[14px] border border-[#E7E1D5] text-[13px] text-[#5B665F]"
+            @click="showJoin = false"
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 rounded-[14px] bg-[#1F8A5B] text-white text-[13px] font-medium disabled:opacity-60"
+            :disabled="joinLoading"
+          >
+            {{ joinLoading ? '查找中…' : '加入拼团' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 发起新拼团 -->
+  <div
+    v-if="showCreate"
+    class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center px-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="发起拼团"
+    @click.self="showCreate = false"
+  >
+    <div class="w-full max-w-[400px] rounded-[24px] bg-white p-5 shadow-xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-[18px] font-bold text-[#173D2B]">发起新拼团</h3>
+          <p class="mt-1 text-[12px] leading-5 text-[#7A837C]">
+            发起后会生成一个新口令，把口令发给同学，他们加入后订单会归到这个团。
+          </p>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 p-1 text-[#9AA39C] hover:text-[#173D2B]"
+          aria-label="关闭"
+          @click="showCreate = false"
+        >
+          <X :size="18" />
+        </button>
+      </div>
+
+      <form class="mt-4 space-y-3" @submit.prevent="submitCreate">
+        <div>
+          <label for="createGroupName" class="block text-[12px] text-[#7A837C]">发起人称呼</label>
+          <input
+            id="createGroupName"
+            v-model="createName"
+            type="text"
+            maxlength="16"
+            placeholder="例如：3 栋小罗"
+            class="mt-1 w-full px-3 py-2.5 rounded-[12px] border text-[14px] outline-none focus:border-[#1F8A5B]"
+            :class="createError && !createName.trim() ? 'border-red-400' : 'border-[#E7E1D5]'"
+            @input="createError = ''"
+          />
+        </div>
+        <div>
+          <label for="createGroupTitle" class="block text-[12px] text-[#7A837C]">
+            拼团标题 <span class="text-[#B0B7B1]">（选填）</span>
+          </label>
+          <input
+            id="createGroupTitle"
+            v-model="createTitle"
+            type="text"
+            maxlength="30"
+            placeholder="不填则使用「称呼的拼团 · 晚间自提」"
+            class="mt-1 w-full px-3 py-2.5 rounded-[12px] border border-[#E7E1D5] text-[14px] outline-none focus:border-[#1F8A5B]"
+            @input="createError = ''"
+          />
+        </div>
+        <div v-if="createError" class="text-[12px] text-red-600" role="alert">{{ createError }}</div>
+        <div class="flex gap-2 pt-1">
+          <button
+            type="button"
+            class="flex-1 py-2.5 rounded-[14px] border border-[#E7E1D5] text-[13px] text-[#5B665F]"
+            @click="showCreate = false"
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 rounded-[14px] bg-[#E8662A] text-white text-[13px] font-medium disabled:opacity-60"
+            :disabled="createLoading"
+          >
+            {{ createLoading ? '生成中…' : '生成口令并发起' }}
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 

@@ -23,11 +23,14 @@ export function buildSeed(now = Date.now()) {
 
   const batch = {
     id: batchId,
+    code: 'XD8888',
     title: '今日开团 · 晚间自提',
     cutoffAt,
     pickupAt,
     pickupPlace: '东区宿舍楼下自提点',
-    status: 'open'
+    status: 'open',
+    ownerName: '团长',
+    createdAt: now
   }
 
   const products = [

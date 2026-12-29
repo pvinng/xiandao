@@ -40,11 +40,13 @@ function toProduct(row) {
 function toBatch(row) {
   return {
     id: row.id,
+    code: row.code || '',
     title: row.title,
     cutoffAt: Number(row.cutoff_at),
     pickupAt: Number(row.pickup_at),
     pickupPlace: row.pickup_place || '',
-    status: row.status
+    status: row.status,
+    ownerName: row.owner_name || ''
   }
 }
 

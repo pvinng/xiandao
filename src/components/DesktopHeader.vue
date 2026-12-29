@@ -1,14 +1,16 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search, ShoppingCart } from '@lucide/vue'
+import { Search, ShoppingCart, User } from '@lucide/vue'
 import { useCart } from '../composables/useCart'
+import { useUser } from '../composables/useUser'
 
 const route = useRoute()
 const router = useRouter()
 
 const keyword = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const { count: cartCount } = useCart()
+const { isStudent, student } = useUser()
 
 function isActive(key) {
   if (key === 'home') return route.path === '/' || route.path.startsWith('/product/')
@@ -114,6 +116,21 @@ watch(
             </button>
           </div>
         </form>
+
+        <RouterLink
+          to="/login"
+          class="shrink-0 inline-flex items-center gap-1.5 h-10 px-1 text-[13px] text-[#173D2B] hover:text-[#1F8A5B] transition-colors"
+          :aria-label="isStudent ? `已登录：${student.name}` : '登录'"
+        >
+          <span
+            v-if="isStudent"
+            class="w-8 h-8 rounded-full bg-[#E6F0EA] text-[#1F8A5B] text-[13px] font-semibold flex items-center justify-center"
+          >
+            {{ student.name.slice(0, 1) }}
+          </span>
+          <User v-else :size="17" class="text-[#5B665F]" />
+          <span class="max-w-[72px] truncate">{{ isStudent ? student.name : '登录' }}</span>
+        </RouterLink>
 
         <RouterLink
           to="/cart"

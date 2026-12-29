@@ -49,9 +49,11 @@ const ACTION_LABEL = {
 const loading = ref(true)
 const refreshing = ref(false)
 const orders = ref([])
+const groups = ref([])
 const batch = ref(null)
 const tab = ref('orders')
 const filter = ref('all')
+const groupFilter = ref('all')
 const busy = ref('')
 const pendingCancel = ref(null)
 const showPreview = ref(false)
@@ -67,9 +69,17 @@ async function load(silent = false) {
   if (silent) refreshing.value = true
   else loading.value = true
   try {
-    const [list, current] = await Promise.all([repository.listOrders(), repository.getBatch()])
+    const [list, current, allGroups] = await Promise.all([
+      repository.listOrders(),
+      repository.getBatch(),
+      repository.listGroups()
+    ])
     orders.value = list
     batch.value = current
+    groups.value = allGroups
+    if (groupFilter.value !== 'all' && !allGroups.some((g) => g.id === groupFilter.value)) {
+      groupFilter.value = 'all'
+    }
   } catch (err) {
     show(err.message || '订单加载失败', 'error')
   } finally {
@@ -78,23 +88,42 @@ async function load(silent = false) {
   }
 }
 
+// 按拼团筛选后的订单（全部汇总、对账与列表都基于这一份）
+const scopedOrders = computed(() =>
+  groupFilter.value === 'all'
+    ? orders.value
+    : orders.value.filter((o) => o.batchId === groupFilter.value)
+)
+const scopedBatch = computed(
+  () => groups.value.find((g) => g.id === groupFilter.value) || batch.value
+)
+
 // 以下全部由订单明细实时计算，不写死任何数字
 const counts = computed(() => {
-  const map = { all: orders.value.length }
+  const map = { all: scopedOrders.value.length }
   for (const f of FILTERS.slice(1)) {
-    map[f.key] = orders.value.filter((o) => o.status === f.key).length
+    map[f.key] = scopedOrders.value.filter((o) => o.status === f.key).length
   }
   return map
 })
 
 const filtered = computed(() =>
-  filter.value === 'all' ? orders.value : orders.value.filter((o) => o.status === filter.value)
+  filter.value === 'all'
+    ? scopedOrders.value
+    : scopedOrders.value.filter((o) => o.status === filter.value)
 )
 
-const total = computed(() => summarizeTotal(orders.value))
-const byProduct = computed(() => summarizeByProduct(orders.value))
-const byBuyer = computed(() => summarizeByBuyer(orders.value))
-const reconcileText = computed(() => buildReconcileText({ orders: orders.value, batch: batch.value }))
+const total = computed(() => summarizeTotal(scopedOrders.value))
+const byProduct = computed(() => summarizeByProduct(scopedOrders.value))
+const byBuyer = computed(() => summarizeByBuyer(scopedOrders.value))
+const reconcileText = computed(() =>
+  buildReconcileText({ orders: scopedOrders.value, batch: scopedBatch.value })
+)
+
+function groupLabel(order) {
+  const g = groups.value.find((it) => it.id === order.batchId)
+  return g ? `${g.code} · ${g.title}` : ''
+}
 
 function actionsOf(order) {
   return nextStatuses(order.status, ACTOR.LEADER)
@@ -337,6 +366,40 @@ onMounted(() => {
       </button>
     </div>
 
+    <!-- 按拼团筛选 -->
+    <div
+      v-if="groups.length > 1"
+      class="flex items-center gap-1.5 overflow-x-auto rounded-[16px] bg-white px-2.5 py-2"
+    >
+      <span class="shrink-0 text-[11px] text-gray-400">按拼团</span>
+      <button
+        type="button"
+        class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border transition-colors"
+        :class="
+          groupFilter === 'all'
+            ? 'bg-[#173D2B] border-[#173D2B] text-white'
+            : 'bg-white border-gray-200 text-gray-500'
+        "
+        @click="groupFilter = 'all'"
+      >
+        全部拼团
+      </button>
+      <button
+        v-for="g in groups"
+        :key="g.id"
+        type="button"
+        class="shrink-0 h-7 px-2.5 rounded-full text-[11px] border transition-colors"
+        :class="
+          groupFilter === g.id
+            ? 'bg-[#173D2B] border-[#173D2B] text-white'
+            : 'bg-white border-gray-200 text-gray-500'
+        "
+        @click="groupFilter = g.id"
+      >
+        {{ g.code }} · {{ g.title }}
+      </button>
+    </div>
+
     <!-- 订单列表 -->
     <template v-if="tab === 'orders'">
       <div class="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -378,7 +441,15 @@ onMounted(() => {
             <OrderStatusTag :status="order.status" />
           </div>
 
-          <p class="mt-1 text-[12px] text-gray-400">{{ formatDateTime(order.createdAt) }}</p>
+          <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-gray-400">
+            <span>{{ formatDateTime(order.createdAt) }}</span>
+            <span
+              v-if="groupLabel(order)"
+              class="inline-flex items-center rounded-full bg-[#E6F0EA] px-2 py-0.5 text-[11px] font-mono text-[#1F8A5B]"
+            >
+              {{ groupLabel(order) }}
+            </span>
+          </p>
           <p class="mt-2 text-[13px] text-gray-900">
             {{ order.buyerName }}｜{{ order.dorm }}｜{{ order.buyerPhone }}
           </p>

@@ -2,6 +2,7 @@ import { reactive, computed } from 'vue'
 
 const LEADER_KEY = 'xiandao:leader:v1'
 const BUYER_KEY = 'xiandao:buyer:v1'
+const STUDENT_KEY = 'xiandao:student:v1'
 
 /**
  * 团长口令（演示用）。
@@ -38,12 +39,15 @@ function loadLeader() {
 
 const state = reactive({
   isLeader: loadLeader(),
-  buyer: loadJson(BUYER_KEY, { name: '', phone: '', dorm: '' })
+  buyer: loadJson(BUYER_KEY, { name: '', phone: '', dorm: '' }),
+  student: loadJson(STUDENT_KEY, { name: '', phone: '' })
 })
 
 export function useUser() {
   const isLeader = computed(() => state.isLeader)
+  const isStudent = computed(() => !!state.student.name)
   const buyer = computed(() => state.buyer)
+  const student = computed(() => state.student)
 
   /** 口令正确返回 true 并写入 sessionStorage，否则返回 false */
   function loginLeader(passcode) {
@@ -66,10 +70,37 @@ export function useUser() {
     }
   }
 
+  /** 学生登录（演示版）：用姓名 + 手机号识别本人订单 */
+  function loginStudent({ name, phone }) {
+    const profile = {
+      name: String(name || '').trim(),
+      phone: String(phone || '').trim()
+    }
+    state.student = profile
+    saveJson(STUDENT_KEY, profile)
+    saveBuyer(profile)
+    return profile
+  }
+
+  function logoutStudent() {
+    state.student = { name: '', phone: '' }
+    saveJson(STUDENT_KEY, null)
+  }
+
   function saveBuyer(profile) {
     state.buyer = { ...state.buyer, ...profile }
     saveJson(BUYER_KEY, state.buyer)
   }
 
-  return { isLeader, buyer, loginLeader, logoutLeader, saveBuyer }
+  return {
+    isLeader,
+    isStudent,
+    buyer,
+    student,
+    loginLeader,
+    logoutLeader,
+    loginStudent,
+    logoutStudent,
+    saveBuyer
+  }
 }

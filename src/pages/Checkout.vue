@@ -137,6 +137,11 @@ onMounted(() => {
         v-if="batch"
         class="rounded-[20px] bg-white p-3.5 lg:p-4 text-[12px] lg:text-[13px] text-gray-600 space-y-1"
       >
+        <p v-if="batch.code" class="flex items-center gap-1.5 text-[#173D2B]">
+          <span class="text-gray-400">当前拼团</span>
+          <span class="font-mono font-semibold tracking-[0.12em] text-[#1F8A5B]">{{ batch.code }}</span>
+          <span class="truncate text-gray-500">{{ batch.title }}</span>
+        </p>
         <p class="flex items-center gap-1.5">
           <Clock :size="13" class="text-gray-400 shrink-0" />
           <span>截单 {{ formatDateTime(batch.cutoffAt) }}</span>
