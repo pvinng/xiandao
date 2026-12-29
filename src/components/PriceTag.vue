@@ -13,13 +13,15 @@ const parts = computed(() => {
   return { int, dec }
 })
 
-const sizeClass = computed(() => (props.size === 'lg' ? 'text-[20px]' : 'text-[16px]'))
+const sizeClass = computed(() =>
+  props.size === 'xl' ? 'text-[32px]' : props.size === 'lg' ? 'text-[22px]' : 'text-[17px]'
+)
 </script>
 
 <template>
-  <span class="text-[#E8662A] font-bold tabular-nums" :class="sizeClass">
-    <span class="text-[0.72em] mr-0.5">¥</span>
+  <span class="text-[#E8662A] font-bold tabular-nums tracking-[-0.02em]" :class="sizeClass">
+    <span class="text-[0.68em] mr-0.5 font-semibold">¥</span>
     <span>{{ parts.int }}</span>
-    <span class="text-[0.72em]">.{{ parts.dec }}</span>
+    <span class="text-[0.68em]">.{{ parts.dec }}</span>
   </span>
 </template>

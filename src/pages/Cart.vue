@@ -91,115 +91,134 @@ onMounted(load)
 </script>
 
 <template>
-  <AppHeader title="购物车" :subtitle="count ? `共 ${count} 件` : ''">
-    <template #right>
-      <button
-        v-if="rows.length"
-        type="button"
-        class="shrink-0 px-1 py-1 text-[12px] text-gray-400 hover:text-gray-600"
-        @click="askClear = true"
-      >
-        清空
-      </button>
-    </template>
-  </AppHeader>
+  <div class="page-rise">
+    <AppHeader title="购物车" :subtitle="count ? `共 ${count} 件 · 待结算` : '挑点当季鲜果'">
+      <template #right>
+        <button
+          v-if="rows.length"
+          type="button"
+          class="shrink-0 h-8 px-3 rounded-full border border-[#143B2A]/10 bg-[#FFFDF8] text-[11.5px] text-[#8B978E] hover:text-[#B44A3A] hover:border-[#E3B7AE]"
+          @click="askClear = true"
+        >
+          清空
+        </button>
+      </template>
+    </AppHeader>
 
-  <div v-if="loading" class="py-16 text-center text-[13px] text-gray-400">加载中…</div>
+    <div v-if="loading" class="py-24 flex flex-col items-center gap-3 text-[12px] text-[#8B978E]">
+      <span class="w-7 h-7 rounded-full border-2 border-[#DDE7DF] border-t-[#1F8A5B] animate-spin"></span>
+      加载中…
+    </div>
 
-  <div v-else-if="!rows.length" class="px-3 pt-3 lg:px-0 lg:pt-10 lg:max-w-[560px] lg:mx-auto lg:pb-12">
-    <EmptyState text="购物车是空的" hint="去首页挑点水果吧">
-      <button
-        type="button"
-        class="px-4 py-2 rounded-[14px] bg-green-600 text-white text-[13px]"
-        @click="router.push('/')"
-      >
-        去逛逛
-      </button>
-    </EmptyState>
-  </div>
-
-  <div
-    v-else
-    class="p-3 space-y-2.5 lg:p-0 lg:pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:items-start"
-  >
-    <div class="space-y-2.5">
-      <div
-        v-if="closed"
-        class="px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[12px] leading-5 text-amber-800"
-      >
-        本期已截单，购物车里的商品暂时无法结算，可以先留着等下一期。
+    <div v-else-if="!rows.length" class="px-3 pt-4 lg:px-0 lg:pt-10 lg:max-w-[620px] lg:mx-auto lg:pb-12">
+      <div class="paper-card">
+        <EmptyState text="购物车是空的" hint="去首页挑点水果吧">
+          <button type="button" class="btn-primary h-10 !min-h-[40px] !px-6 text-[13px]" @click="router.push('/')">去逛逛</button>
+        </EmptyState>
       </div>
+    </div>
 
-      <div
-        v-for="row in rows"
-        :key="row.productId"
-        class="bg-white rounded-[20px] p-3 lg:p-4 flex gap-3 lg:gap-4"
-      >
-        <img
-          :src="resolveImage(row.image)"
-          :alt="row.name"
-          class="w-16 h-16 lg:w-24 lg:h-24 rounded-lg lg:rounded-xl object-cover bg-gray-100 shrink-0"
-        />
-        <div class="flex-1 min-w-0">
-          <div class="flex items-start justify-between gap-2">
-            <p class="text-[14px] lg:text-[16px] font-medium text-gray-900 truncate">{{ row.name }}</p>
-            <button
-              type="button"
-              class="p-1 -mr-1 text-gray-400 hover:text-red-500"
-              :aria-label="`删除 ${row.name}`"
-              @click="remove(row.productId)"
-            >
-              <Trash2 :size="15" />
-            </button>
+    <div
+      v-else
+      class="px-3 pt-4 pb-4 space-y-3 lg:px-0 lg:pt-6 lg:pb-12 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:items-start lg:space-y-0"
+    >
+      <div class="space-y-3">
+        <div
+          v-if="closed"
+          class="px-4 py-3 rounded-2xl bg-[#FBF4EB] border border-[#F1DFCF] text-[12px] leading-5 text-[#76513A]"
+        >
+          本期已截单，购物车里的商品暂时无法结算，可以先留着等下一期。
+        </div>
+
+        <div
+          v-for="row in rows"
+          :key="row.productId"
+          class="rounded-[24px] bg-[#FFFDF8] border border-[#143B2A]/10 p-3.5 lg:p-4 flex gap-3.5 lg:gap-4 shadow-[0_14px_34px_-28px_rgba(20,59,42,0.3)]"
+        >
+          <img
+            :src="resolveImage(row.image)"
+            :alt="row.name"
+            class="w-[78px] h-[78px] lg:w-24 lg:h-24 rounded-[18px] object-cover bg-[#F3F0E8] shrink-0"
+          />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-display text-[17px] leading-snug lg:text-[18px] text-[#143B2A] truncate">{{ row.name }}</p>
+                <p class="mt-0.5 text-[11.5px] text-[#8B978E]">{{ row.unit }}</p>
+              </div>
+              <button
+                type="button"
+                class="shrink-0 w-7 h-7 rounded-full bg-[#F6F2E9] flex items-center justify-center text-[#8B978E] hover:text-[#B44A3A] hover:bg-[#FBEEE9]"
+                :aria-label="`删除 ${row.name}`"
+                @click="remove(row.productId)"
+              >
+                <Trash2 :size="13.5" />
+              </button>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <PriceTag :value="row.price" />
+              <Stepper
+                :model-value="row.qty"
+                :min="0"
+                :max="row.max"
+                @update:model-value="(next) => onQtyChange(row, next)"
+              />
+            </div>
+
+            <p v-if="row.offShelf" class="mt-2 text-[11px] text-[#B44A3A]">该商品已下架，请删除</p>
+            <p v-else-if="row.over" class="mt-2 text-[11px] text-[#B44A3A]">
+              库存仅剩 {{ row.stock }} 份，请调少数量
+            </p>
           </div>
-          <p class="text-[12px] lg:text-[13px] text-gray-500">{{ row.unit }}</p>
-
-          <div class="mt-2 lg:mt-3 flex items-center justify-between gap-2">
-            <PriceTag :value="row.price" />
-            <Stepper
-              :model-value="row.qty"
-              :min="0"
-              :max="row.max"
-              @update:model-value="(next) => onQtyChange(row, next)"
-            />
-          </div>
-
-          <p v-if="row.offShelf" class="mt-1.5 text-[11px] text-red-600">该商品已下架，请删除</p>
-          <p v-else-if="row.over" class="mt-1.5 text-[11px] text-red-600">
-            库存仅剩 {{ row.stock }} 份，请调少数量
-          </p>
         </div>
       </div>
-    </div>
 
-    <div class="bg-white rounded-[20px] p-3.5 lg:p-5 lg:sticky lg:top-36">
-      <p class="hidden lg:block text-[14px] font-medium text-gray-900 lg:mb-4">结算清单</p>
-      <div class="flex items-center justify-between lg:pt-1">
-        <span class="text-[13px] text-gray-500">共 {{ count }} 件，合计</span>
-        <PriceTag :value="totalAmount" size="lg" />
+      <div class="rounded-[26px] bg-[#FFFDF8] border border-[#143B2A]/10 p-5 lg:p-6 shadow-[0_18px_46px_-30px_rgba(20,59,42,0.36)] lg:sticky lg:top-[190px]">
+        <p class="eyebrow !text-[9.5px]">ORDER SUMMARY</p>
+        <p class="mt-2 font-display text-[20px] text-[#143B2A]">结算清单</p>
+
+        <div class="mt-4 space-y-2.5 text-[12.5px] text-[#5C6A61]">
+          <div class="flex items-center justify-between">
+            <span>商品件数</span>
+            <span class="tabular-nums text-[#143B2A]">{{ count }} 件</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>取货方式</span>
+            <span class="text-[#143B2A]">楼下自提点自提</span>
+          </div>
+        </div>
+
+        <div class="receipt-rule my-4"></div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] text-[#7B877F]">合计</span>
+          <PriceTag :value="totalAmount" size="lg" />
+        </div>
+
+        <button
+          type="button"
+          class="mt-4 w-full h-12 rounded-full bg-[#173D2B] text-white text-[14px] font-semibold hover:bg-[#1F8A5B] disabled:bg-[#E3E7E2] disabled:text-[#98A39B] shadow-[0_16px_30px_-18px_rgba(20,59,42,0.8)] disabled:shadow-none"
+          :disabled="!canCheckout"
+          @click="goCheckout"
+        >
+          去结算
+        </button>
+        <p v-if="blockedHint" class="mt-2.5 text-center text-[11px] text-[#B44A3A]">{{ blockedHint }}</p>
+        <p class="mt-3.5 pt-3.5 border-t border-[#143B2A]/8 text-[11px] leading-5 text-[#8B978E]">
+          下单后到宿舍楼下自提点取货，取货时出示订单号即可。
+        </p>
       </div>
-      <button
-        type="button"
-        class="mt-3 w-full py-2.5 lg:py-3 rounded-[14px] bg-green-600 text-white text-[14px] font-medium disabled:bg-gray-200 disabled:text-gray-400 hover:bg-[#17744C] transition-colors"
-        :disabled="!canCheckout"
-        @click="goCheckout"
-      >
-        去结算
-      </button>
-      <p v-if="blockedHint" class="mt-2 text-center text-[11px] text-gray-400">{{ blockedHint }}</p>
-      <p class="hidden lg:block mt-3 pt-3 border-t border-gray-100 text-[12px] leading-5 text-gray-400">
-        下单后到宿舍楼下自提点取货，取货时出示订单号即可。
-      </p>
     </div>
-  </div>
 
-  <ConfirmDialog
-    :visible="askClear"
-    title="清空购物车？"
-    description="清空后需要重新挑选商品。"
-    confirm-text="清空"
-    danger
-    @confirm="confirmClear"
-    @cancel="askClear = false"
-  />
+    <ConfirmDialog
+      :visible="askClear"
+      title="清空购物车？"
+      description="清空后需要重新挑选商品。"
+      confirm-text="清空"
+      danger
+      @confirm="confirmClear"
+      @cancel="askClear = false"
+    />
+  </div>
 </template>

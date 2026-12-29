@@ -114,154 +114,166 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppHeader title="确认订单" :subtitle="count ? `共 ${count} 件` : ''" />
+  <div class="page-rise">
+    <AppHeader title="确认订单" :subtitle="count ? `共 ${count} 件 · 填写取货信息` : ''" />
 
-  <div v-if="!items.length" class="px-3 pt-3 lg:px-0 lg:pt-10 lg:max-w-[560px] lg:mx-auto lg:pb-12">
-    <EmptyState text="购物车是空的" hint="先去挑点水果再结算">
-      <button
-        type="button"
-        class="px-4 py-2 rounded-[14px] bg-green-600 text-white text-[13px]"
-        @click="router.push('/')"
-      >
-        去逛逛
-      </button>
-    </EmptyState>
-  </div>
-
-  <div
-    v-else
-    class="p-3 space-y-2.5 lg:p-0 lg:pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:items-start"
-  >
-    <div class="space-y-2.5 lg:space-y-4">
-      <div
-        v-if="batch"
-        class="rounded-[20px] bg-white p-3.5 lg:p-4 text-[12px] lg:text-[13px] text-gray-600 space-y-1"
-      >
-        <p v-if="batch.code" class="flex items-center gap-1.5 text-[#173D2B]">
-          <span class="text-gray-400">当前拼团</span>
-          <span class="font-mono font-semibold tracking-[0.12em] text-[#1F8A5B]">{{ batch.code }}</span>
-          <span class="truncate text-gray-500">{{ batch.title }}</span>
-        </p>
-        <p class="flex items-center gap-1.5">
-          <Clock :size="13" class="text-gray-400 shrink-0" />
-          <span>截单 {{ formatDateTime(batch.cutoffAt) }}</span>
-        </p>
-        <p class="flex items-center gap-1.5">
-          <MapPin :size="13" class="text-gray-400 shrink-0" />
-          <span>{{ formatDateTime(batch.pickupAt) }} 自提 · {{ batch.pickupPlace }}</span>
-        </p>
-      </div>
-
-      <div class="rounded-[20px] bg-white p-3.5 lg:p-5 space-y-3">
-        <div>
-          <label class="block text-[12px] text-gray-500" for="buyerName">姓名</label>
-          <input
-            id="buyerName"
-            v-model="form.buyerName"
-            type="text"
-            maxlength="20"
-            placeholder="取货时核对用"
-            class="mt-1 w-full px-3 py-2 rounded-lg border text-[14px] outline-none focus:border-green-500"
-            :class="errors.buyerName ? 'border-red-400' : 'border-gray-200'"
-            @blur="check('buyerName')"
-            @input="onInput('buyerName')"
-          />
-          <p v-if="errors.buyerName" class="mt-1 text-[11px] text-red-600">{{ errors.buyerName }}</p>
-        </div>
-
-        <div>
-          <label class="block text-[12px] text-gray-500" for="buyerPhone">手机号</label>
-          <input
-            id="buyerPhone"
-            v-model="form.buyerPhone"
-            type="tel"
-            inputmode="numeric"
-            maxlength="11"
-            placeholder="11 位手机号"
-            class="mt-1 w-full px-3 py-2 rounded-lg border text-[14px] outline-none focus:border-green-500"
-            :class="errors.buyerPhone ? 'border-red-400' : 'border-gray-200'"
-            @blur="check('buyerPhone')"
-            @input="onInput('buyerPhone')"
-          />
-          <p v-if="errors.buyerPhone" class="mt-1 text-[11px] text-red-600">{{ errors.buyerPhone }}</p>
-        </div>
-
-        <div>
-          <label class="block text-[12px] text-gray-500" for="dorm">宿舍楼栋</label>
-          <input
-            id="dorm"
-            v-model="form.dorm"
-            type="text"
-            maxlength="30"
-            placeholder="例如：东区 3 栋 402"
-            class="mt-1 w-full px-3 py-2 rounded-lg border text-[14px] outline-none focus:border-green-500"
-            :class="errors.dorm ? 'border-red-400' : 'border-gray-200'"
-            @blur="check('dorm')"
-            @input="onInput('dorm')"
-          />
-          <p v-if="errors.dorm" class="mt-1 text-[11px] text-red-600">{{ errors.dorm }}</p>
-        </div>
-
-        <div>
-          <label class="block text-[12px] text-gray-500" for="remark">备注（选填）</label>
-          <textarea
-            id="remark"
-            v-model="form.remark"
-            rows="2"
-            maxlength="100"
-            placeholder="例如：晚点来拿 / 不要太熟的"
-            class="mt-1 w-full px-3 py-2 rounded-lg border text-[14px] outline-none focus:border-green-500 resize-none"
-            :class="errors.remark ? 'border-red-400' : 'border-gray-200'"
-            @blur="check('remark')"
-            @input="onInput('remark')"
-          />
-          <p v-if="errors.remark" class="mt-1 text-[11px] text-red-600">{{ errors.remark }}</p>
-        </div>
+    <div v-if="!items.length" class="px-3 pt-4 lg:px-0 lg:pt-10 lg:max-w-[620px] lg:mx-auto lg:pb-12">
+      <div class="paper-card">
+        <EmptyState text="购物车是空的" hint="先去挑点水果再结算">
+          <button type="button" class="btn-primary h-10 !min-h-[40px] !px-6 text-[13px]" @click="router.push('/')">去逛逛</button>
+        </EmptyState>
       </div>
     </div>
 
-    <div class="space-y-2.5 lg:space-y-4 lg:sticky lg:top-36">
-      <div class="rounded-[20px] bg-white p-3.5 lg:p-5">
-        <p class="text-[13px] lg:text-[15px] font-medium text-gray-900">商品明细</p>
-        <div class="mt-2 lg:mt-3 space-y-2">
-          <div
-            v-for="it in items"
-            :key="it.productId"
-            class="flex items-center justify-between gap-2 text-[13px]"
-          >
-            <span class="min-w-0 truncate text-gray-700">{{ it.name }} · {{ it.unit }}</span>
-            <span class="shrink-0 text-gray-500">× {{ it.qty }}</span>
-            <span class="shrink-0 tabular-nums text-gray-900">
-              <PriceTag :value="it.price * it.qty" />
-            </span>
+    <div
+      v-else
+      class="px-3 pt-4 pb-4 space-y-3 lg:px-0 lg:pt-6 lg:pb-12 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:items-start lg:space-y-0"
+    >
+      <div class="space-y-3 lg:space-y-4">
+        <!-- 当前拼团 -->
+        <div
+          v-if="batch"
+          class="relative overflow-hidden rounded-[24px] hero-surface p-4 lg:p-5 text-white shadow-[0_20px_46px_-30px_rgba(20,59,42,0.65)]"
+        >
+          <div class="absolute inset-0 hero-grain" aria-hidden="true"></div>
+          <div class="relative z-10 space-y-2 text-[11.5px] leading-5 text-[#C9DDD0]">
+            <p v-if="batch.code" class="flex flex-wrap items-center gap-2 text-white">
+              <span class="text-[10px] tracking-[0.14em] text-[#AFC9B9]">当前拼团</span>
+              <span class="rounded-full border border-white/14 bg-white/[0.1] px-2.5 py-0.5 font-mono text-[12px] font-semibold tracking-[0.12em] text-white">
+                {{ batch.code }}
+              </span>
+              <span class="min-w-0 truncate text-[11.5px] text-[#C9DDD0]">{{ batch.title }}</span>
+            </p>
+            <p class="flex items-center gap-2">
+              <Clock :size="13" class="text-[#9FBDAA] shrink-0" />
+              <span>截单 {{ formatDateTime(batch.cutoffAt) }}</span>
+            </p>
+            <p class="flex items-center gap-2">
+              <MapPin :size="13" class="text-[#9FBDAA] shrink-0" />
+              <span>{{ formatDateTime(batch.pickupAt) }} 自提 · {{ batch.pickupPlace }}</span>
+            </p>
           </div>
         </div>
-        <div class="mt-3 lg:mt-4 pt-3 lg:pt-4 border-t border-gray-100 flex items-center justify-between">
-          <span class="text-[13px] text-gray-500">合计</span>
-          <PriceTag :value="totalAmount" size="lg" />
+
+        <!-- 取货信息 -->
+        <div class="rounded-[24px] bg-[#FFFDF8] border border-[#143B2A]/10 p-4 lg:p-6 shadow-[0_14px_34px_-28px_rgba(20,59,42,0.3)]">
+          <p class="eyebrow !text-[9.5px]">PICKUP DETAILS</p>
+          <h2 class="mt-2 font-display text-[20px] text-[#143B2A]">取货信息</h2>
+          <div class="mt-4 space-y-4 lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-4 lg:space-y-0">
+            <div>
+              <label class="field-label" for="buyerName">姓名</label>
+              <input
+                id="buyerName"
+                v-model="form.buyerName"
+                type="text"
+                maxlength="20"
+                placeholder="取货时核对用"
+                class="field-input"
+                :class="{ 'is-error': errors.buyerName }"
+                @blur="check('buyerName')"
+                @input="onInput('buyerName')"
+              />
+              <p v-if="errors.buyerName" class="mt-1.5 text-[11px] text-[#B44A3A]">{{ errors.buyerName }}</p>
+            </div>
+
+            <div>
+              <label class="field-label" for="buyerPhone">手机号</label>
+              <input
+                id="buyerPhone"
+                v-model="form.buyerPhone"
+                type="tel"
+                inputmode="numeric"
+                maxlength="11"
+                placeholder="11 位手机号"
+                class="field-input"
+                :class="{ 'is-error': errors.buyerPhone }"
+                @blur="check('buyerPhone')"
+                @input="onInput('buyerPhone')"
+              />
+              <p v-if="errors.buyerPhone" class="mt-1.5 text-[11px] text-[#B44A3A]">{{ errors.buyerPhone }}</p>
+            </div>
+
+            <div class="lg:col-span-2">
+              <label class="field-label" for="dorm">宿舍楼栋</label>
+              <input
+                id="dorm"
+                v-model="form.dorm"
+                type="text"
+                maxlength="30"
+                placeholder="例如：东区 3 栋 402"
+                class="field-input"
+                :class="{ 'is-error': errors.dorm }"
+                @blur="check('dorm')"
+                @input="onInput('dorm')"
+              />
+              <p v-if="errors.dorm" class="mt-1.5 text-[11px] text-[#B44A3A]">{{ errors.dorm }}</p>
+            </div>
+
+            <div class="lg:col-span-2">
+              <label class="field-label" for="remark">备注 <span class="font-normal text-[#A6B0A8]">（选填）</span></label>
+              <textarea
+                id="remark"
+                v-model="form.remark"
+                rows="2"
+                maxlength="100"
+                placeholder="例如：晚点来拿 / 不要太熟的"
+                class="field-input resize-none"
+                :class="{ 'is-error': errors.remark }"
+                @blur="check('remark')"
+                @input="onInput('remark')"
+              />
+              <p v-if="errors.remark" class="mt-1.5 text-[11px] text-[#B44A3A]">{{ errors.remark }}</p>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div
-        v-if="submitError"
-        class="px-3 py-2.5 rounded-lg bg-red-50 border border-red-200 flex items-start gap-2"
-        role="alert"
-      >
-        <CircleAlert :size="16" class="text-red-600 shrink-0 mt-0.5" />
-        <p class="text-[12px] leading-5 text-red-700">{{ submitError }}</p>
-      </div>
+      <div class="space-y-3 lg:space-y-4 lg:sticky lg:top-[190px]">
+        <!-- 商品明细 -->
+        <div class="rounded-[26px] bg-[#FFFDF8] border border-[#143B2A]/10 p-5 lg:p-6 shadow-[0_18px_46px_-30px_rgba(20,59,42,0.36)]">
+          <p class="eyebrow !text-[9.5px]">ORDER SUMMARY</p>
+          <p class="mt-2 font-display text-[20px] text-[#143B2A]">商品明细</p>
+          <div class="mt-4 divide-y divide-[#143B2A]/8">
+            <div
+              v-for="it in items"
+              :key="it.productId"
+              class="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0 text-[12.5px]"
+            >
+              <div class="min-w-0">
+                <p class="truncate font-medium text-[#143B2A]">{{ it.name }}</p>
+                <p class="mt-0.5 text-[11px] text-[#8B978E]">{{ it.unit }} · × {{ it.qty }}</p>
+              </div>
+              <PriceTag :value="it.price * it.qty" />
+            </div>
+          </div>
+          <div class="receipt-rule my-4"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] text-[#7B877F]">合计</span>
+            <PriceTag :value="totalAmount" size="lg" />
+          </div>
+        </div>
 
-      <button
-        type="button"
-        class="w-full py-2.5 lg:py-3 rounded-[14px] bg-green-600 text-white text-[14px] lg:text-[15px] font-medium disabled:bg-gray-300 hover:bg-[#17744C] transition-colors"
-        :disabled="submitting || hasError"
-        @click="submit"
-      >
-        {{ submitting ? '提交中…' : '提交订单' }}
-      </button>
-      <p class="hidden lg:block text-center text-[11px] leading-4 text-gray-400">
-        提交后请等待团长确认，取货时出示订单号。
-      </p>
+        <div
+          v-if="submitError"
+          class="px-4 py-3 rounded-2xl bg-[#FFF7F5] border border-[#F0C7BF] flex items-start gap-2.5"
+          role="alert"
+        >
+          <CircleAlert :size="15" class="text-[#B44A3A] shrink-0 mt-0.5" />
+          <p class="text-[12px] leading-5 text-[#9E4133]">{{ submitError }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="w-full h-12 rounded-full bg-[#173D2B] text-white text-[14px] font-semibold hover:bg-[#1F8A5B] disabled:bg-[#E3E7E2] disabled:text-[#98A39B] shadow-[0_16px_30px_-18px_rgba(20,59,42,0.8)] disabled:shadow-none"
+          :disabled="submitting || hasError"
+          @click="submit"
+        >
+          {{ submitting ? '提交中…' : '提交订单' }}
+        </button>
+        <p class="text-center text-[11px] leading-5 text-[#8B978E]">
+          提交后请等待团长确认，取货时出示订单号。
+        </p>
+      </div>
     </div>
   </div>
 </template>

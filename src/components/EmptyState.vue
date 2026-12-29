@@ -9,10 +9,12 @@ defineProps({
 
 <template>
   <div class="py-16 px-6 flex flex-col items-center text-center">
-    <Inbox :size="40" class="text-gray-300 mb-3" />
-    <p class="text-[14px] text-gray-500">{{ text }}</p>
-    <p v-if="hint" class="mt-1 text-[12px] text-gray-400">{{ hint }}</p>
-    <div class="mt-4">
+    <span class="w-14 h-14 rounded-full bg-[#E8F0E9] flex items-center justify-center mb-4">
+      <Inbox :size="24" class="text-[#7FA08D]" />
+    </span>
+    <p class="font-display text-[17px] text-[#143B2A]">{{ text }}</p>
+    <p v-if="hint" class="mt-1.5 text-[12px] leading-5 text-[#8B978E]">{{ hint }}</p>
+    <div class="mt-5">
       <slot />
     </div>
   </div>

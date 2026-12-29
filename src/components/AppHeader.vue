@@ -6,11 +6,23 @@ defineProps({
 </script>
 
 <template>
-  <header class="sticky top-0 lg:top-[68px] z-10 bg-[#F6F3EC]/95 backdrop-blur border-b border-[#EDE7DB]">
-    <div class="max-w-[480px] lg:max-w-[1120px] mx-auto px-4 lg:px-0 h-12 lg:h-16 flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <h1 class="text-[15px] lg:text-[22px] lg:font-semibold lg:text-[#173D2B] truncate">{{ title }}</h1>
-        <p v-if="subtitle" class="text-[11px] lg:text-[12px] text-gray-500 truncate">{{ subtitle }}</p>
+  <header class="sticky top-0 lg:top-[72px] z-20 bg-[#F5F1E8]/88 backdrop-blur-xl border-b border-[#143B2A]/8">
+    <div
+      class="max-w-[480px] lg:max-w-[1120px] mx-auto px-4 lg:px-0 h-[58px] lg:h-auto lg:py-7 flex items-center justify-between gap-3"
+    >
+      <div class="flex items-center gap-3 min-w-0">
+        <slot name="left" />
+        <div class="min-w-0">
+          <div class="hidden lg:block">
+            <p class="eyebrow mb-2.5">XIANGDAO · CAMPUS MARKET</p>
+          </div>
+          <h1 class="font-display text-[19px] leading-tight lg:text-[30px] text-[#143B2A] truncate">
+            {{ title }}
+          </h1>
+          <p v-if="subtitle" class="mt-0.5 lg:mt-1.5 text-[11px] lg:text-[12.5px] text-[#7A837C] truncate">
+            {{ subtitle }}
+          </p>
+        </div>
       </div>
       <slot name="right" />
     </div>

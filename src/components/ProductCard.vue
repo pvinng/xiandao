@@ -51,47 +51,67 @@ function onChange(next) {
 </script>
 
 <template>
-  <article
-    class="bg-white rounded-[20px] p-3 flex gap-3 lg:flex-col lg:gap-0 lg:p-0 lg:rounded-[22px] lg:overflow-hidden lg:shadow-[0_2px_12px_rgba(23,61,43,0.05)] lg:hover:shadow-[0_10px_30px_rgba(23,61,43,0.10)] lg:transition-shadow"
-  >
+  <article class="product-card flex gap-3.5 p-3 lg:flex-col lg:gap-0 lg:p-0">
     <RouterLink
       :to="`/product/${product.id}`"
-      class="relative shrink-0 lg:block lg:w-full lg:aspect-[4/3] lg:overflow-hidden lg:bg-[#F1EEE6]"
+      class="relative shrink-0 overflow-hidden rounded-[18px] lg:block lg:m-2.5 lg:mb-0 lg:rounded-[21px] lg:bg-[#F1EEE6]"
     >
       <img
         :src="resolveImage(product.image)"
         :alt="product.name"
-        class="w-20 h-20 rounded-lg object-cover bg-gray-100 lg:w-full lg:h-full lg:rounded-none lg:object-cover lg:transition-transform lg:duration-300 lg:hover:scale-[1.03]"
+        class="w-[94px] h-[94px] object-cover bg-[#F3F0E8] lg:w-full lg:h-auto lg:aspect-[4/3] lg:transition-transform lg:duration-500 lg:hover:scale-[1.045]"
       />
       <span
-        class="hidden lg:inline-flex absolute left-3 top-3 items-center rounded-lg bg-[#173D2B]/90 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm"
+        class="hidden lg:inline-flex absolute left-3 top-3 items-center rounded-full bg-[#143B2A]/88 px-3 py-1.5 text-[10.5px] font-medium tracking-[0.06em] text-white backdrop-blur-md"
       >
         {{ badge }}
       </span>
     </RouterLink>
 
-    <div class="flex-1 min-w-0 flex flex-col lg:px-4 lg:pb-4 lg:pt-3">
-      <RouterLink
-        :to="`/product/${product.id}`"
-        class="text-[17px] lg:text-[18px] font-bold text-gray-900 truncate hover:text-[#1F8A5B] transition-colors"
-      >
-        {{ product.name }}
-      </RouterLink>
+    <div class="flex-1 min-w-0 flex flex-col lg:px-5 lg:pb-5 lg:pt-4">
+      <div class="flex items-start justify-between gap-2">
+        <RouterLink
+          :to="`/product/${product.id}`"
+          class="font-display text-[18px] leading-snug lg:text-[21px] text-[#143B2A] truncate hover:text-[#1F8A5B]"
+        >
+          {{ product.name }}
+        </RouterLink>
+        <button
+          v-if="qty === 0"
+          type="button"
+          class="lg:hidden shrink-0 w-8 h-8 rounded-full bg-[#173D2B] text-white flex items-center justify-center shadow-[0_8px_18px_-10px_rgba(20,59,42,0.95)] disabled:bg-[#D9DED9] disabled:text-[#8B978E] disabled:shadow-none"
+          :disabled="soldOut"
+          :aria-label="`加入购物车：${product.name}`"
+          @click="onAdd"
+        >
+          <Plus :size="15" />
+        </button>
+      </div>
 
-      <p class="mt-0.5 flex items-center gap-1 text-[12px] lg:text-[12px] text-[#7A837C] truncate">
-        <MapPin :size="12" class="shrink-0" />
+      <p class="mt-1 flex items-center gap-1 text-[11.5px] text-[#7B877F] truncate">
+        <MapPin :size="11.5" class="shrink-0 text-[#A4AEA6]" />
         <span class="truncate">{{ product.origin }} · {{ product.unit }}</span>
       </p>
 
-      <p v-if="product.intro" class="hidden lg:block mt-1.5 text-[12px] leading-5 text-[#7A837C]">
-        <span class="line-clamp-1">{{ product.intro }}</span>
+      <p v-if="product.intro" class="hidden lg:block mt-2.5 text-[12px] leading-5 text-[#7B877F]">
+        <span class="line-clamp-2">{{ product.intro }}</span>
       </p>
 
-      <div class="mt-auto pt-2 lg:pt-3 flex items-end justify-between gap-2">
+      <div class="mt-auto pt-2.5 lg:pt-4 flex items-end justify-between gap-2">
         <div class="min-w-0">
           <PriceTag :value="product.price" size="lg" />
-          <span v-if="soldOut" class="ml-1.5 text-[11px] text-[#7A837C]">已售罄</span>
-          <span v-else class="ml-1.5 text-[11px] text-[#7A837C]">库存 {{ product.stock }}</span>
+          <span
+            v-if="soldOut"
+            class="ml-2 inline-flex items-center h-5 px-2 rounded-full bg-[#F3F0E8] text-[10px] text-[#8B978E]"
+          >
+            已售罄
+          </span>
+          <span
+            v-else
+            class="ml-2 hidden lg:inline-flex items-center h-5 px-2 rounded-full bg-[#EFF5EF] text-[10px] text-[#5D7868]"
+          >
+            库存 {{ product.stock }}
+          </span>
         </div>
 
         <Stepper
@@ -102,19 +122,9 @@ function onChange(next) {
           :max="product.stock"
           @update:model-value="onChange"
         />
-        <button
-          v-else
-          type="button"
-          class="lg:hidden w-7 h-7 rounded-full bg-green-600 text-white flex items-center justify-center disabled:bg-gray-200"
-          :disabled="soldOut"
-          :aria-label="`加入购物车：${product.name}`"
-          @click="onAdd"
-        >
-          <Plus :size="16" />
-        </button>
       </div>
 
-      <div class="hidden lg:flex mt-3.5 items-center gap-2">
+      <div class="hidden lg:flex mt-4 items-center gap-2">
         <template v-if="qty > 0">
           <Stepper
             :model-value="qty"
@@ -124,7 +134,7 @@ function onChange(next) {
           />
           <RouterLink
             to="/cart"
-            class="flex-1 h-9 rounded-[12px] bg-[#173D2B] text-white text-[13px] font-medium inline-flex items-center justify-center hover:bg-[#1F8A5B] transition-colors"
+            class="flex-1 h-10 rounded-full bg-[#173D2B] text-white text-[13px] font-medium inline-flex items-center justify-center hover:bg-[#1F8A5B]"
           >
             去购物车
           </RouterLink>
@@ -132,13 +142,13 @@ function onChange(next) {
         <template v-else>
           <RouterLink
             :to="`/product/${product.id}`"
-            class="flex-1 h-9 rounded-[12px] border border-[#DCE5DF] bg-[#F7FAF8] text-[#173D2B] text-[13px] font-medium inline-flex items-center justify-center hover:border-[#1F8A5B] transition-colors"
+            class="flex-1 h-10 rounded-full border border-[#143B2A]/14 bg-white text-[#143B2A] text-[13px] font-medium inline-flex items-center justify-center hover:border-[#1F8A5B]/55 hover:bg-[#FBFCFA]"
           >
             查看详情
           </RouterLink>
           <button
             type="button"
-            class="flex-1 h-9 rounded-[12px] bg-[#1F8A5B] text-white text-[13px] font-medium hover:bg-[#17744C] transition-colors disabled:bg-gray-200 disabled:text-gray-400"
+            class="flex-1 h-10 rounded-full bg-[#1F8A5B] text-white text-[13px] font-medium hover:bg-[#17744C] shadow-[0_10px_22px_-16px_rgba(31,138,91,0.95)] disabled:bg-[#E3E7E2] disabled:text-[#98A39B] disabled:shadow-none"
             :disabled="soldOut"
             @click="onAdd"
           >

@@ -44,44 +44,52 @@ onMounted(load)
 </script>
 
 <template>
-  <AppHeader title="我的订单" :subtitle="orders.length ? `共 ${orders.length} 单` : ''" />
+  <div class="page-rise">
+    <AppHeader title="我的订单" :subtitle="orders.length ? `共 ${orders.length} 单 · 按时间倒序` : ''" />
 
-  <div v-if="loading" class="py-16 text-center text-[13px] text-gray-400">加载中…</div>
+    <div v-if="loading" class="py-24 flex flex-col items-center gap-3 text-[12px] text-[#8B978E]">
+      <span class="w-7 h-7 rounded-full border-2 border-[#DDE7DF] border-t-[#1F8A5B] animate-spin"></span>
+      加载中…
+    </div>
 
-  <div v-else-if="!orders.length" class="px-3 pt-3 lg:px-0 lg:pt-10 lg:max-w-[560px] lg:mx-auto lg:pb-12">
-    <EmptyState text="还没有订单" hint="下单后可以在这里查看订单和取货信息">
-      <button
-        type="button"
-        class="px-4 py-2 rounded-[14px] bg-green-600 text-white text-[13px]"
-        @click="router.push('/')"
-      >
-        去逛逛
-      </button>
-    </EmptyState>
-  </div>
+    <div v-else-if="!orders.length" class="px-3 pt-4 lg:px-0 lg:pt-10 lg:max-w-[620px] lg:mx-auto lg:pb-12">
+      <div class="paper-card">
+        <EmptyState text="还没有订单" hint="下单后可以在这里查看订单和取货信息">
+          <button type="button" class="btn-primary h-10 !min-h-[40px] !px-6 text-[13px]" @click="router.push('/')">去逛逛</button>
+        </EmptyState>
+      </div>
+    </div>
 
-  <div v-else class="p-3 space-y-2.5 lg:p-0 lg:pt-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-    <button
-      v-for="order in orders"
-      :key="order.orderNo"
-      type="button"
-      class="w-full text-left rounded-[20px] bg-white p-3.5 lg:p-5 hover:shadow-[0_6px_20px_rgba(23,61,43,0.08)] transition-shadow"
-      @click="router.push(`/orders/${order.orderNo}`)"
+    <div
+      v-else
+      class="px-3 pt-4 pb-4 space-y-3 lg:px-0 lg:pt-6 lg:pb-12 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0"
     >
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-[12px] text-gray-500 truncate">{{ order.orderNo }}</span>
-        <OrderStatusTag :status="order.status" />
-      </div>
+      <button
+        v-for="order in orders"
+        :key="order.orderNo"
+        type="button"
+        class="group w-full text-left rounded-[24px] bg-[#FFFDF8] border border-[#143B2A]/10 p-4 lg:p-5 shadow-[0_14px_34px_-26px_rgba(20,59,42,0.3)] hover:-translate-y-0.5 hover:shadow-[0_22px_44px_-26px_rgba(20,59,42,0.38)] hover:border-[#1F8A5B]/25"
+        @click="router.push(`/orders/${order.orderNo}`)"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[10.5px] tracking-[0.03em] text-[#8B978E] truncate">{{ order.orderNo }}</span>
+          <OrderStatusTag :status="order.status" />
+        </div>
 
-      <p class="mt-2 lg:mt-3 text-[14px] lg:text-[16px] text-gray-900 truncate">{{ summarize(order) }}</p>
+        <p class="mt-3 font-display text-[18px] leading-snug text-[#143B2A] truncate lg:text-[20px]">
+          {{ summarize(order) }}
+        </p>
 
-      <div class="mt-2 flex items-center justify-between">
-        <span class="text-[12px] text-gray-400">{{ formatDateTime(order.createdAt) }}</span>
-        <span class="inline-flex items-center gap-1">
-          <PriceTag :value="order.totalAmount" />
-          <ChevronRight :size="15" class="text-gray-300" />
-        </span>
-      </div>
-    </button>
+        <div class="mt-3 pt-3 border-t border-[#143B2A]/8 flex items-center justify-between gap-2">
+          <span class="text-[11.5px] text-[#8B978E]">{{ formatDateTime(order.createdAt) }}</span>
+          <span class="inline-flex items-center gap-1.5">
+            <PriceTag :value="order.totalAmount" />
+            <span class="w-6 h-6 rounded-full bg-[#F4F0E7] flex items-center justify-center text-[#7B877F] group-hover:bg-[#E8F0E9] group-hover:text-[#1F8A5B]">
+              <ChevronRight :size="14" />
+            </span>
+          </span>
+        </div>
+      </button>
+    </div>
   </div>
 </template>
