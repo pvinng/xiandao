@@ -51,7 +51,7 @@ function logout() {
     </template>
   </AppHeader>
 
-  <div class="px-4 pt-10 flex flex-col items-center text-center">
+  <div class="px-4 pt-10 lg:px-8 lg:pt-8 lg:pb-10 lg:max-w-[440px] lg:mx-auto lg:mt-8 lg:bg-white lg:rounded-[24px] flex flex-col items-center text-center">
     <div class="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-400">
       <Lock :size="20" />
     </div>

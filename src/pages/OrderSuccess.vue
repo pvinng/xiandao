@@ -36,7 +36,7 @@ onMounted(load)
 
   <div v-if="loading" class="py-16 text-center text-[13px] text-gray-400">加载中…</div>
 
-  <div v-else-if="!order" class="px-3 pt-3">
+  <div v-else-if="!order" class="px-3 pt-3 lg:px-0 lg:pt-10 lg:max-w-[560px] lg:mx-auto">
     <EmptyState text="找不到这张订单" hint="订单号可能不正确">
       <button
         type="button"
@@ -48,7 +48,7 @@ onMounted(load)
     </EmptyState>
   </div>
 
-  <div v-else class="p-3 space-y-2.5">
+  <div v-else class="p-3 space-y-2.5 lg:px-0 lg:py-6 lg:max-w-[720px] lg:mx-auto lg:space-y-4">
     <div class="rounded-[20px] bg-white p-4 text-center">
       <CircleCheck :size="40" class="mx-auto text-green-600" />
       <p class="mt-2 text-[15px] font-medium text-gray-900">下单成功</p>

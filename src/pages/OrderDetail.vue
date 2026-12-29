@@ -75,7 +75,7 @@ watch(() => route.params.orderNo, load)
 
   <div v-if="loading" class="py-16 text-center text-[13px] text-gray-400">加载中…</div>
 
-  <div v-else-if="!order" class="px-3 pt-3">
+  <div v-else-if="!order" class="px-3 pt-3 lg:px-0 lg:pt-10 lg:max-w-[560px] lg:mx-auto">
     <EmptyState text="订单不存在" hint="可能已被清空或订单号有误">
       <button
         type="button"
@@ -87,7 +87,7 @@ watch(() => route.params.orderNo, load)
     </EmptyState>
   </div>
 
-  <div v-else class="p-3 space-y-2.5">
+  <div v-else class="p-3 space-y-2.5 lg:px-0 lg:py-6 lg:max-w-[720px] lg:mx-auto lg:space-y-4">
     <div class="rounded-[20px] bg-white p-3.5">
       <div class="flex items-center justify-between gap-2">
         <span class="text-[12px] text-gray-500">订单号</span>

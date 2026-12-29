@@ -264,22 +264,22 @@ onMounted(() => {
 
   <div v-if="loading" class="py-16 text-center text-[13px] text-gray-400">加载中…</div>
 
-  <div v-else class="p-3 space-y-2.5">
+  <div v-else class="p-3 space-y-2.5 lg:p-0 lg:pt-4 lg:space-y-4">
     <!-- 概览 -->
-    <div class="grid grid-cols-3 gap-2">
-      <div class="rounded-[20px] bg-white p-2.5 text-center">
-        <p class="text-[11px] text-gray-400">有效订单</p>
-        <p class="mt-0.5 text-[16px] font-semibold tabular-nums text-gray-900">
+    <div class="grid grid-cols-3 gap-2 lg:gap-4">
+      <div class="rounded-[20px] bg-white p-2.5 lg:p-4 lg:text-left text-center">
+        <p class="text-[11px] lg:text-[12px] text-gray-400">有效订单</p>
+        <p class="mt-0.5 lg:mt-1 text-[16px] lg:text-[26px] font-semibold tabular-nums text-gray-900">
           {{ total.orderCount }}
         </p>
       </div>
-      <div class="rounded-[20px] bg-white p-2.5 text-center">
-        <p class="text-[11px] text-gray-400">商品总份数</p>
-        <p class="mt-0.5 text-[16px] font-semibold tabular-nums text-gray-900">{{ total.qty }}</p>
+      <div class="rounded-[20px] bg-white p-2.5 lg:p-4 lg:text-left text-center">
+        <p class="text-[11px] lg:text-[12px] text-gray-400">商品总份数</p>
+        <p class="mt-0.5 lg:mt-1 text-[16px] lg:text-[26px] font-semibold tabular-nums text-gray-900">{{ total.qty }}</p>
       </div>
-      <div class="rounded-[20px] bg-white p-2.5 text-center">
-        <p class="text-[11px] text-gray-400">合计金额</p>
-        <p class="mt-0.5 text-[16px] font-semibold tabular-nums text-[#E8662A]">
+      <div class="rounded-[20px] bg-white p-2.5 lg:p-4 lg:text-left text-center">
+        <p class="text-[11px] lg:text-[12px] text-gray-400">合计金额</p>
+        <p class="mt-0.5 lg:mt-1 text-[16px] lg:text-[26px] font-semibold tabular-nums text-[#E8662A]">
           ¥{{ yuan(total.amount) }}
         </p>
       </div>
@@ -290,7 +290,7 @@ onMounted(() => {
     </p>
 
     <!-- 一键复制对账文本 -->
-    <div class="rounded-[20px] bg-white p-3">
+    <div class="rounded-[20px] bg-white p-3 lg:p-4">
       <button
         type="button"
         class="w-full py-2.5 rounded-[14px] bg-green-600 text-white text-[14px] font-medium inline-flex items-center justify-center gap-1.5"
@@ -324,12 +324,12 @@ onMounted(() => {
     </div>
 
     <!-- 面板切换 -->
-    <div class="grid grid-cols-4 gap-1 rounded-[20px] bg-white p-1">
+    <div class="grid grid-cols-4 gap-1 rounded-[20px] bg-white p-1 lg:p-1.5">
       <button
         v-for="item in TABS"
         :key="item.key"
         type="button"
-        class="py-2 rounded-[14px] text-[13px] transition-colors"
+        class="py-2 lg:py-2.5 rounded-[14px] text-[13px] lg:text-[14px] transition-colors"
         :class="tab === item.key ? 'bg-green-600 text-white' : 'text-gray-600'"
         @click="tab = item.key"
       >
@@ -364,8 +364,8 @@ onMounted(() => {
         <EmptyState text="该状态下没有订单" hint="换个筛选条件看看" />
       </div>
 
-      <div v-else class="space-y-2.5">
-        <div v-for="order in filtered" :key="order.orderNo" class="rounded-[20px] bg-white p-3.5">
+      <div v-else class="space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
+        <div v-for="order in filtered" :key="order.orderNo" class="rounded-[20px] bg-white p-3.5 lg:p-4">
           <div class="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -473,8 +473,8 @@ onMounted(() => {
       <div v-if="!byBuyer.length" class="rounded-[20px] bg-white">
         <EmptyState text="暂无订单" hint="下单后这里会按同学汇总" />
       </div>
-      <div v-else class="space-y-2.5">
-        <div v-for="buyer in byBuyer" :key="buyer.key" class="rounded-[20px] bg-white p-3.5">
+      <div v-else class="space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
+        <div v-for="buyer in byBuyer" :key="buyer.key" class="rounded-[20px] bg-white p-3.5 lg:p-4">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[14px] font-medium text-gray-900 truncate">{{ buyer.buyerName }}</p>
@@ -537,7 +537,8 @@ onMounted(() => {
       </div>
 
       <div v-else class="space-y-2.5">
-        <div v-for="p in products" :key="p.id" class="rounded-[20px] bg-white p-3.5">
+        <div class="space-y-2.5 lg:grid lg:grid-cols-3 lg:gap-4 lg:space-y-0">
+        <div v-for="p in products" :key="p.id" class="rounded-[20px] bg-white p-3.5 lg:p-4">
           <div class="flex gap-3">
             <img
               :src="resolveImage(p.image)"
@@ -612,6 +613,7 @@ onMounted(() => {
               </button>
             </div>
           </div>
+        </div>
         </div>
 
         <p class="px-1 text-[11px] leading-4 text-gray-400">

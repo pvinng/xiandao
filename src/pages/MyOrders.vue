@@ -48,7 +48,7 @@ onMounted(load)
 
   <div v-if="loading" class="py-16 text-center text-[13px] text-gray-400">加载中…</div>
 
-  <div v-else-if="!orders.length" class="px-3 pt-3">
+  <div v-else-if="!orders.length" class="px-3 pt-3 lg:px-0 lg:pt-10 lg:max-w-[560px] lg:mx-auto lg:pb-12">
     <EmptyState text="还没有订单" hint="下单后可以在这里查看订单和取货信息">
       <button
         type="button"
@@ -60,12 +60,12 @@ onMounted(load)
     </EmptyState>
   </div>
 
-  <div v-else class="p-3 space-y-2.5">
+  <div v-else class="p-3 space-y-2.5 lg:p-0 lg:pt-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
     <button
       v-for="order in orders"
       :key="order.orderNo"
       type="button"
-      class="w-full text-left rounded-[20px] bg-white p-3.5"
+      class="w-full text-left rounded-[20px] bg-white p-3.5 lg:p-5 hover:shadow-[0_6px_20px_rgba(23,61,43,0.08)] transition-shadow"
       @click="router.push(`/orders/${order.orderNo}`)"
     >
       <div class="flex items-center justify-between gap-2">
@@ -73,7 +73,7 @@ onMounted(load)
         <OrderStatusTag :status="order.status" />
       </div>
 
-      <p class="mt-2 text-[14px] text-gray-900 truncate">{{ summarize(order) }}</p>
+      <p class="mt-2 lg:mt-3 text-[14px] lg:text-[16px] text-gray-900 truncate">{{ summarize(order) }}</p>
 
       <div class="mt-2 flex items-center justify-between">
         <span class="text-[12px] text-gray-400">{{ formatDateTime(order.createdAt) }}</span>
